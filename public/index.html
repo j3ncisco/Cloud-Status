@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Real-time status dashboard for AWS, Google Cloud, Azure, and Cloudflare." />
+  <title>Cloud Status Dashboard</title>
+  <link rel="stylesheet" href="/css/main.css" />
+</head>
+<body>
+
+<header>
+  <h1>☁ Cloud Status</h1>
+  <div class="header-controls">
+    <span class="countdown"><span id="countdown">Loading…</span></span>
+    <button id="dark-toggle">☾ Dark</button>
+    <button id="settings-btn">⚙ Settings</button>
+  </div>
+</header>
+
+<!-- Overall health banner -->
+<section id="banner" aria-label="Overall cloud health"></section>
+
+<!-- Provider cards -->
+<section id="providers" aria-label="Provider status"></section>
+
+<!-- Incident history -->
+<section id="history" aria-label="Incident history">
+  <h2>Incident History</h2>
+  <div class="history-filters">
+    <select id="history-provider" aria-label="Filter by provider">
+      <option value="">All providers</option>
+      <option value="aws">AWS</option>
+      <option value="gcp">Google Cloud</option>
+      <option value="azure">Azure</option>
+      <option value="cloudflare">Cloudflare</option>
+    </select>
+    <select id="history-status" aria-label="Filter by status">
+      <option value="">All statuses</option>
+      <option value="outage">Outage</option>
+      <option value="degraded">Degraded</option>
+      <option value="operational">Operational</option>
+    </select>
+  </div>
+  <ul id="history-list" class="history-list"></ul>
+  <button id="load-more-btn" class="load-more-btn" style="display:none">Load more</button>
+</section>
+
+<!-- Settings overlay + drawer -->
+<div id="settings-overlay"></div>
+<aside id="settings-panel" aria-label="Settings">
+  <div class="settings-header">
+    Settings
+    <button id="settings-close" class="settings-close" aria-label="Close settings">✕</button>
+  </div>
+  <div class="settings-body">
+
+    <!-- Email alerts -->
+    <div class="settings-section">
+      <h3>📧 Email Alerts</h3>
+      <form id="email-form" class="settings-form">
+        <input id="email-input" type="email" placeholder="you@example.com" required autocomplete="email" />
+        <button class="btn-add" type="submit">Add</button>
+      </form>
+      <ul id="email-list" class="settings-list"></ul>
+    </div>
+
+    <!-- Webhooks -->
+    <div class="settings-section">
+      <h3>🔗 Webhooks</h3>
+      <form id="webhook-form">
+        <div class="settings-form">
+          <input id="webhook-label" type="text" placeholder="Label (e.g. Slack #ops)" required />
+          <button class="btn-add" type="submit">Add</button>
+        </div>
+        <div class="settings-form">
+          <input id="webhook-url" type="url" placeholder="https://hooks.slack.com/…" required />
+        </div>
+      </form>
+      <ul id="webhook-list" class="settings-list"></ul>
+    </div>
+
+    <!-- Push notifications -->
+    <div class="settings-section">
+      <h3>🔔 Browser Push</h3>
+      <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:10px">
+        Get notified in your browser when an incident is detected, even with this tab in the background.
+      </p>
+      <button id="push-btn" class="push-btn">🔕 Enable push notifications</button>
+    </div>
+
+  </div>
+</aside>
+
+<!-- Toast messages -->
+<div id="toast-container" aria-live="polite"></div>
+
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>

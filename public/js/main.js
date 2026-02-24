@@ -1,0 +1,34 @@
+// Application bootstrap — wires all modules together.
+
+import * as darkMode    from './darkMode.js';
+import * as banner      from './banner.js';
+import * as providerCard from './providerCard.js';
+import * as history     from './history.js';
+import * as settings    from './settings.js';
+import * as push        from './push.js';
+import * as countdown   from './countdown.js';
+import { fetchStatus }  from './api.js';
+import { showToast }    from './ui.js';
+
+const POLL_INTERVAL = 60; // seconds
+
+async function refresh() {
+  try {
+    const data = await fetchStatus();
+    banner.render(data.overall);
+    providerCard.renderAll(data.providers);
+  } catch (err) {
+    showToast('Could not fetch status: ' + err.message, 'error');
+  }
+}
+
+async function boot() {
+  darkMode.init();
+  settings.init();
+  await push.registerSW();
+  await refresh();
+  history.init();
+  countdown.start(POLL_INTERVAL, refresh);
+}
+
+boot();

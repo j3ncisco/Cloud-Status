@@ -1,0 +1,27 @@
+[
+  {
+    "id": "inc-001",
+    "number": 1,
+    "external_desc": "Cloud Storage elevated error rates",
+    "service_name": "Google Cloud Storage",
+    "status-impact": "SERVICE_DISRUPTION",
+    "begin": "2026-02-18T08:00:00Z",
+    "end": null,
+    "modified": "2026-02-18T10:00:00Z",
+    "currently_affected_locations": [
+      { "id": "us-central1", "title": "Iowa" },
+      { "id": "us-east1", "title": "South Carolina" }
+    ]
+  },
+  {
+    "id": "inc-000",
+    "number": 0,
+    "external_desc": "Old resolved incident",
+    "service_name": "Compute Engine",
+    "status-impact": "SERVICE_OUTAGE",
+    "begin": "2026-01-01T00:00:00Z",
+    "end": "2026-01-01T06:00:00Z",
+    "modified": "2026-01-01T06:00:00Z",
+    "currently_affected_locations": []
+  }
+]

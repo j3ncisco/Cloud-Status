@@ -1,0 +1,21 @@
+{
+  "status": { "indicator": "minor", "description": "Minor Service Outage" },
+  "component_groups": [
+    { "id": "grp-1", "name": "Cloudflare CDN" },
+    { "id": "grp-2", "name": "Workers" }
+  ],
+  "components": [
+    { "id": "c1", "name": "CDN - North America", "status": "degraded_performance", "group_id": "grp-1" },
+    { "id": "c2", "name": "CDN - Europe", "status": "operational", "group_id": "grp-1" },
+    { "id": "c3", "name": "Workers", "status": "operational", "group_id": "grp-2" }
+  ],
+  "incidents": [
+    {
+      "id": "cf-inc-1",
+      "name": "CDN degraded performance in North America",
+      "status": "investigating",
+      "created_at": "2026-02-18T09:30:00Z",
+      "shortlink": "https://stspg.io/abc"
+    }
+  ]
+}

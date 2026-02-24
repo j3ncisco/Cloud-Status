@@ -1,0 +1,99 @@
+'use strict';
+
+const { normalise, worstOf, STATUS_EMOJI } = require('../../src/normaliser');
+
+// ── worstOf ──────────────────────────────────────────────────────────────────
+
+describe('worstOf', () => {
+  test('returns outage when any status is outage', () => {
+    expect(worstOf(['operational', 'outage', 'degraded'])).toBe('outage');
+  });
+  test('returns degraded when no outage but degraded present', () => {
+    expect(worstOf(['operational', 'degraded'])).toBe('degraded');
+  });
+  test('returns operational when all operational', () => {
+    expect(worstOf(['operational', 'operational'])).toBe('operational');
+  });
+});
+
+// ── STATUS_EMOJI ──────────────────────────────────────────────────────────────
+
+describe('STATUS_EMOJI', () => {
+  test('operational maps to happy face', () => {
+    expect(STATUS_EMOJI.operational).toBe('😊');
+  });
+  test('degraded maps to neutral face', () => {
+    expect(STATUS_EMOJI.degraded).toBe('😐');
+  });
+  test('outage maps to worried face', () => {
+    expect(STATUS_EMOJI.outage).toBe('😟');
+  });
+  test('unknown maps to question mark', () => {
+    expect(STATUS_EMOJI.unknown).toBe('❓');
+  });
+});
+
+// ── normalise ─────────────────────────────────────────────────────────────────
+
+describe('normalise', () => {
+  const allErrorInput = {
+    aws:        { raw: null, error: 'timeout', fetchedAt: Date.now() },
+    gcp:        { raw: null, error: 'timeout', fetchedAt: Date.now() },
+    azure:      { raw: null, error: 'timeout', fetchedAt: Date.now() },
+    cloudflare: { raw: null, error: 'timeout', fetchedAt: Date.now() },
+  };
+
+  test('returns four providers even when all fetches fail', () => {
+    const result = normalise(allErrorInput);
+    expect(result.providers).toHaveLength(4);
+    expect(result.providers.map((p) => p.id).sort()).toEqual(['aws', 'azure', 'cloudflare', 'gcp']);
+  });
+
+  test('all unknown when all fetches fail', () => {
+    const result = normalise(allErrorInput);
+    for (const p of result.providers) {
+      expect(p.status).toBe('unknown');
+      expect(p.emoji).toBe('❓');
+    }
+  });
+
+  test('overall reflects worst provider status', () => {
+    const input = {
+      aws:        { raw: { issues: [{ service_name: 'EC2 (us-east-1)', summary: 'Outage', status: 3 }], regionMap: {} }, source: 'json', fetchedAt: Date.now() },
+      gcp:        { raw: { active: [] }, fetchedAt: Date.now() },
+      azure:      { raw: { active: [] }, fetchedAt: Date.now() },
+      cloudflare: { raw: { components: [], incidents: [] }, fetchedAt: Date.now() },
+    };
+    const result = normalise(input);
+    expect(result.overall.status).toBe('outage');
+    expect(result.overall.emoji).toBe('😟');
+  });
+
+  test('each provider has required shape fields', () => {
+    const result = normalise(allErrorInput);
+    for (const p of result.providers) {
+      expect(p).toHaveProperty('id');
+      expect(p).toHaveProperty('name');
+      expect(p).toHaveProperty('status');
+      expect(p).toHaveProperty('emoji');
+      expect(p).toHaveProperty('score');
+      expect(p).toHaveProperty('regions');
+      expect(p).toHaveProperty('activeIncidents');
+      expect(p).toHaveProperty('lastChecked');
+    }
+  });
+
+  test('overall includes score, status, label, and emoji', () => {
+    const result = normalise(allErrorInput);
+    expect(result.overall).toHaveProperty('score');
+    expect(result.overall).toHaveProperty('status');
+    expect(result.overall).toHaveProperty('label');
+    expect(result.overall).toHaveProperty('emoji');
+  });
+
+  test('polledAt is a recent timestamp', () => {
+    const before = Date.now();
+    const result = normalise(allErrorInput);
+    expect(result.polledAt).toBeGreaterThanOrEqual(before);
+  });
+});

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Azure Status</title>
+  <entry>
+    <title>Azure App Service - Connectivity Issues - East US</title>
+    <link href="https://status.azure.com/en-us/status" />
+    <updated>2026-02-18T09:00:00Z</updated>
+    <id>urn:uuid:azure-001</id>
+    <summary>Affected Regions: East US, West Europe</summary>
+  </entry>
+  <entry>
+    <title>[RESOLVED] Azure SQL Database - Performance Degradation</title>
+    <link href="https://status.azure.com/en-us/status" />
+    <updated>2026-02-17T18:00:00Z</updated>
+    <id>urn:uuid:azure-000</id>
+    <summary>This incident has been resolved.</summary>
+  </entry>
+</feed>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Amazon Web Services Service Status</title>
+    <link>https://status.aws.amazon.com/</link>
+    <item>
+      <title>Service disruption: AWS Lambda (us-east-1)</title>
+      <link>https://status.aws.amazon.com/</link>
+      <pubDate>Mon, 18 Feb 2026 10:00:00 +0000</pubDate>
+      <guid>https://status.aws.amazon.com/#lambda-us-east-1-1</guid>
+    </item>
+    <item>
+      <title>Service is operating normally: Amazon EC2 (us-west-2)</title>
+      <link>https://status.aws.amazon.com/</link>
+      <pubDate>Mon, 18 Feb 2026 09:00:00 +0000</pubDate>
+      <guid>https://status.aws.amazon.com/#ec2-us-west-2-1</guid>
+    </item>
+  </channel>
+</rss>

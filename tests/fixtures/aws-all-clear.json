@@ -1,0 +1,7 @@
+{
+  "current": [
+    { "service_name": "Amazon EC2 (us-east-1)", "summary": "Service is operating normally", "status": 0, "date_updated": "2026-02-18T10:00:00Z" },
+    { "service_name": "Amazon S3 (us-east-1)", "summary": "Service is operating normally", "status": 0, "date_updated": "2026-02-18T09:00:00Z" }
+  ],
+  "archive": []
+}

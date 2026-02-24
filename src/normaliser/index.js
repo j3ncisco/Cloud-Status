@@ -1,0 +1,267 @@
+'use strict';
+
+const AZURE_REGIONS = require('./azure-regions');
+
+// ── Emoji + score helpers ─────────────────────────────────────────────────────
+
+const STATUS_EMOJI = {
+  operational: '😊',
+  degraded:    '😐',
+  outage:      '😟',
+  unknown:     '❓',
+};
+
+const STATUS_SCORE = {
+  operational: 1.0,
+  degraded:    0.5,
+  outage:      0.0,
+  unknown:     0.5,
+};
+
+function worstOf(statuses) {
+  if (statuses.includes('outage'))   return 'outage';
+  if (statuses.includes('degraded')) return 'degraded';
+  if (statuses.includes('unknown'))  return 'unknown';
+  return 'operational';
+}
+
+function makeRegion(id, label, status, incidents = []) {
+  return { id, label, status, emoji: STATUS_EMOJI[status] || '❓', activeIncidents: incidents };
+}
+
+// ── AWS ───────────────────────────────────────────────────────────────────────
+
+function normaliseAWS(fetched) {
+  if (!fetched.raw) {
+    return buildProvider('aws', 'Amazon Web Services', 'unknown', [], []);
+  }
+
+  const { issues, regionMap } = fetched.raw;
+  const regions = [];
+
+  if (fetched.source === 'json') {
+    for (const [regionId, items] of Object.entries(regionMap)) {
+      const status = worstOf(items.map((i) => i.status));
+      const incidents = items.map((i) => ({ title: i.title, url: null }));
+      regions.push(makeRegion(regionId, regionId, status, incidents));
+    }
+  }
+
+  const allStatuses = regions.map((r) => r.status);
+  const overall = allStatuses.length > 0 ? worstOf(allStatuses) : 'operational';
+
+  const activeIncidents = (fetched.source === 'rss' ? issues : []).map((item) => ({
+    id: item.guid || item.link || item.title,
+    title: item.title,
+    status: 'degraded',
+    affectedRegions: [],
+    startedAt: item.isoDate ? new Date(item.isoDate).getTime() : null,
+    url: item.link || null,
+  }));
+
+  return buildProvider('aws', 'Amazon Web Services', overall, regions, activeIncidents, fetched.fetchedAt);
+}
+
+// ── GCP ───────────────────────────────────────────────────────────────────────
+
+const GCP_IMPACT_MAP = {
+  SERVICE_OUTAGE: 'outage',
+  SERVICE_DISRUPTION: 'degraded',
+  SERVICE_INFORMATION: 'degraded',
+};
+
+function normaliseGCP(fetched) {
+  if (!fetched.raw) {
+    return buildProvider('gcp', 'Google Cloud', 'unknown', [], []);
+  }
+
+  const { active } = fetched.raw;
+  const regionSet = {};
+
+  const activeIncidents = active.map((i) => {
+    const impact = i['status-impact'] || '';
+    const status = GCP_IMPACT_MAP[impact] || 'degraded';
+    const regions = extractGCPRegions(i);
+
+    for (const r of regions) {
+      if (!regionSet[r]) regionSet[r] = { status, incidents: [] };
+      else if (status === 'outage') regionSet[r].status = 'outage';
+      regionSet[r].incidents.push(i.external_desc || i.id);
+    }
+
+    return {
+      id: String(i.number || i.id),
+      title: i.external_desc || i.id,
+      status,
+      affectedRegions: regions,
+      startedAt: i.begin ? new Date(i.begin).getTime() : null,
+      url: i.uri || null,
+    };
+  });
+
+  const regions = Object.entries(regionSet).map(([id, { status, incidents }]) =>
+    makeRegion(id, id, status, incidents.map((t) => ({ title: t, url: null })))
+  );
+
+  const overall = activeIncidents.length > 0 ? worstOf(activeIncidents.map((i) => i.status)) : 'operational';
+
+  return buildProvider('gcp', 'Google Cloud', overall, regions, activeIncidents, fetched.fetchedAt);
+}
+
+function extractGCPRegions(incident) {
+  const regions = new Set();
+  const locations = incident.currently_affected_locations || incident['affected-locations'] || [];
+  for (const loc of locations) {
+    const id = loc.id || loc.title || '';
+    if (id) regions.add(id);
+  }
+  return [...regions];
+}
+
+// ── Azure ─────────────────────────────────────────────────────────────────────
+
+const AZURE_REGION_RE = new RegExp(
+  Object.keys(AZURE_REGIONS)
+    .sort((a, b) => b.length - a.length) // longest first to avoid partial matches
+    .map((r) => r.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('|'),
+  'gi'
+);
+
+function normaliseAzure(fetched) {
+  if (!fetched.raw) {
+    return buildProvider('azure', 'Microsoft Azure', 'unknown', [], []);
+  }
+
+  const { active } = fetched.raw;
+  const regionSet = {};
+
+  const activeIncidents = active.map((item) => {
+    const summary = item.contentSnippet || item.summary || '';
+    const regions = extractAzureRegions(item.title + ' ' + summary);
+
+    for (const r of regions) {
+      if (!regionSet[r]) regionSet[r] = { status: 'degraded', incidents: [] };
+      regionSet[r].incidents.push(item.title);
+    }
+
+    return {
+      id: item.guid || item.link || item.title,
+      title: item.title,
+      status: 'degraded',
+      affectedRegions: regions.map((r) => AZURE_REGIONS[r] || r),
+      startedAt: item.isoDate ? new Date(item.isoDate).getTime() : null,
+      url: item.link || null,
+    };
+  });
+
+  const regions = Object.entries(regionSet).map(([displayName, { status, incidents }]) =>
+    makeRegion(
+      AZURE_REGIONS[displayName] || displayName.toLowerCase().replace(/\s+/g, ''),
+      displayName,
+      status,
+      incidents.map((t) => ({ title: t, url: null }))
+    )
+  );
+
+  const overall = activeIncidents.length > 0 ? 'degraded' : 'operational';
+
+  return buildProvider('azure', 'Microsoft Azure', overall, regions, activeIncidents, fetched.fetchedAt);
+}
+
+function extractAzureRegions(text) {
+  const found = new Set();
+  let match;
+  const re = new RegExp(AZURE_REGION_RE.source, 'gi');
+  while ((match = re.exec(text)) !== null) {
+    // Normalise capitalisation to match our keys
+    const key = Object.keys(AZURE_REGIONS).find(
+      (k) => k.toLowerCase() === match[0].toLowerCase()
+    );
+    if (key) found.add(key);
+  }
+  return [...found];
+}
+
+// ── Cloudflare ────────────────────────────────────────────────────────────────
+
+function normaliseCloudflare(fetched) {
+  if (!fetched.raw) {
+    return buildProvider('cloudflare', 'Cloudflare', 'unknown', [], []);
+  }
+
+  const { components, incidents } = fetched.raw;
+
+  // Use components with non-operational status as "regions"
+  const affected = components.filter((c) => c.status !== 'operational');
+  const regions = components
+    .filter((c) => c.group) // only grouped components (geographic)
+    .reduce((acc, c) => {
+      const existing = acc.find((r) => r.id === (c.group || c.name));
+      if (existing) {
+        if (c.status === 'outage') existing.status = 'outage';
+        else if (c.status === 'degraded' && existing.status === 'operational') existing.status = 'degraded';
+      } else {
+        acc.push(makeRegion(c.group || c.id, c.group || c.name, c.status));
+      }
+      return acc;
+    }, []);
+
+  const activeIncidents = incidents.map((i) => ({
+    id: i.id,
+    title: i.name,
+    status: affected.length > 0 ? 'degraded' : 'operational',
+    affectedRegions: [],
+    startedAt: i.created_at ? new Date(i.created_at).getTime() : null,
+    url: i.shortlink || null,
+  }));
+
+  const allStatuses = components.map((c) => c.status);
+  const overall = worstOf(allStatuses);
+
+  return buildProvider('cloudflare', 'Cloudflare', overall, regions, activeIncidents, fetched.fetchedAt);
+}
+
+// ── Shared builder ────────────────────────────────────────────────────────────
+
+function buildProvider(id, name, status, regions, activeIncidents, fetchedAt = Date.now()) {
+  return {
+    id,
+    name,
+    status,
+    emoji: STATUS_EMOJI[status] || '❓',
+    score: STATUS_SCORE[status] ?? 0.5,
+    regions,
+    activeIncidents,
+    lastChecked: fetchedAt,
+  };
+}
+
+// ── Overall health banner ─────────────────────────────────────────────────────
+
+function computeOverall(providers) {
+  const scores = providers.map((p) => p.score);
+  const score = scores.reduce((a, b) => a + b, 0) / scores.length;
+  const status = worstOf(providers.map((p) => p.status));
+  const label = status.charAt(0).toUpperCase() + status.slice(1);
+  return { score: Math.round(score * 100) / 100, status, label, emoji: STATUS_EMOJI[status] || '❓' };
+}
+
+// ── Main export ───────────────────────────────────────────────────────────────
+
+function normalise(rawResults) {
+  const providers = [
+    normaliseAWS(rawResults.aws || { raw: null }),
+    normaliseGCP(rawResults.gcp || { raw: null }),
+    normaliseAzure(rawResults.azure || { raw: null }),
+    normaliseCloudflare(rawResults.cloudflare || { raw: null }),
+  ];
+
+  return {
+    overall: computeOverall(providers),
+    providers,
+    polledAt: Date.now(),
+  };
+}
+
+module.exports = { normalise, STATUS_EMOJI, STATUS_SCORE, worstOf };

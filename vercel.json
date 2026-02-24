@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "builds": [
+    { "src": "src/app.js", "use": "@vercel/node" }
+  ],
+  "routes": [
+    { "src": "/css/(.*)", "dest": "/public/css/$1" },
+    { "src": "/js/(.*)",  "dest": "/public/js/$1" },
+    { "src": "/sw.js",    "dest": "/public/sw.js" },
+    { "src": "/api/(.*)", "dest": "src/app.js" },
+    { "src": "/healthz",  "dest": "src/app.js" },
+    { "src": "/",         "dest": "/public/index.html" }
+  ],
+  "crons": [
+    { "path": "/api/cron/poll", "schedule": "* * * * *" }
+  ]
+}
