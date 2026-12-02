@@ -12,6 +12,6 @@
     { "src": "/",         "dest": "/public/index.html" }
   ],
   "crons": [
-    { "path": "/api/cron/poll", "schedule": "0 * * * *" }
+    { "path": "/api/cron/poll", "schedule": "0 0 * * *" }
   ]
 }
