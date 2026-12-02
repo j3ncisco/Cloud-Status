@@ -5,3 +5,6 @@ coverage/
 .vercel/
 *.db
 *.db-journal
+
+.vercel
+.env*.local
