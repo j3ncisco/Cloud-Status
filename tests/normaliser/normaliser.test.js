@@ -97,3 +97,42 @@ describe('normalise', () => {
     expect(result.polledAt).toBeGreaterThanOrEqual(before);
   });
 });
+
+// ── AWS normalisation ─────────────────────────────────────────────────────────
+
+describe('normalise — AWS', () => {
+  const quiet = {
+    gcp:        { raw: { active: [] }, fetchedAt: Date.now() },
+    azure:      { raw: { active: [] }, fetchedAt: Date.now() },
+    cloudflare: { raw: { components: [], incidents: [] }, fetchedAt: Date.now() },
+  };
+  const awsOf = (aws) => normalise({ ...quiet, aws }).providers.find((p) => p.id === 'aws');
+
+  test('JSON issues without a region still drive status and appear as incidents', () => {
+    const aws = awsOf({
+      raw: { issues: [{ service_name: 'Route 53', summary: 'Elevated errors', status: 2 }], regionMap: {} },
+      source: 'json', fetchedAt: Date.now(),
+    });
+    expect(aws.status).toBe('degraded');
+    expect(aws.activeIncidents).toHaveLength(1);
+    expect(aws.activeIncidents[0].title).toBe('Elevated errors');
+  });
+
+  test('JSON informational-only issues stay operational with no incidents', () => {
+    const aws = awsOf({
+      raw: { issues: [{ service_name: 'EC2 (us-east-1)', summary: 'FYI', status: 1 }], regionMap: {} },
+      source: 'json', fetchedAt: Date.now(),
+    });
+    expect(aws.status).toBe('operational');
+    expect(aws.activeIncidents).toHaveLength(0);
+  });
+
+  test('RSS issues mark AWS degraded', () => {
+    const aws = awsOf({
+      raw: { issues: [{ title: 'Increased latency', isoDate: new Date().toISOString() }], regionMap: {} },
+      source: 'rss', fetchedAt: Date.now(),
+    });
+    expect(aws.status).toBe('degraded');
+    expect(aws.activeIncidents).toHaveLength(1);
+  });
+});

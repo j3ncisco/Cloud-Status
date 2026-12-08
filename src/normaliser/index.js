@@ -31,6 +31,13 @@ function makeRegion(id, label, status, incidents = []) {
 
 // ── AWS ───────────────────────────────────────────────────────────────────────
 
+// AWS status codes: 0=operational, 1=informational, 2=degraded, 3=outage
+function awsCodeToStatus(code) {
+  if (code >= 3) return 'outage';
+  if (code >= 2) return 'degraded';
+  return 'operational';
+}
+
 function normaliseAWS(fetched) {
   if (!fetched.raw) {
     return buildProvider('aws', 'Amazon Web Services', 'unknown', [], []);
@@ -47,17 +54,36 @@ function normaliseAWS(fetched) {
     }
   }
 
-  const allStatuses = regions.map((r) => r.status);
-  const overall = allStatuses.length > 0 ? worstOf(allStatuses) : 'operational';
+  const activeIncidents = fetched.source === 'json'
+    ? issues
+        .filter((s) => s.status >= 2) // 1 = informational, not an incident
+        .map((s) => {
+          const match = (s.service_name || '').match(/\(([^)]+)\)$/);
+          return {
+            id: s.service || s.service_name || s.summary,
+            title: s.summary || s.service_name,
+            status: awsCodeToStatus(s.status),
+            affectedRegions: match ? [match[1]] : [],
+            startedAt: s.date ? Number(s.date) * 1000 || null : null,
+            url: null,
+          };
+        })
+    : issues.map((item) => ({
+        id: item.guid || item.link || item.title,
+        title: item.title,
+        status: 'degraded',
+        affectedRegions: [],
+        startedAt: item.isoDate ? new Date(item.isoDate).getTime() : null,
+        url: item.link || null,
+      }));
 
-  const activeIncidents = (fetched.source === 'rss' ? issues : []).map((item) => ({
-    id: item.guid || item.link || item.title,
-    title: item.title,
-    status: 'degraded',
-    affectedRegions: [],
-    startedAt: item.isoDate ? new Date(item.isoDate).getTime() : null,
-    url: item.link || null,
-  }));
+  // Overall must consider incidents too: RSS never yields regions, and JSON
+  // issues may lack a parseable region.
+  const allStatuses = [
+    ...regions.map((r) => r.status),
+    ...activeIncidents.map((i) => i.status),
+  ];
+  const overall = allStatuses.length > 0 ? worstOf(allStatuses) : 'operational';
 
   return buildProvider('aws', 'Amazon Web Services', overall, regions, activeIncidents, fetched.fetchedAt);
 }

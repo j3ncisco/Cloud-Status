@@ -6,11 +6,8 @@ jest.mock('../../src/poller', () => ({
   getLastResult: jest.fn().mockReturnValue(null),
 }));
 
-const db = {
-  query: jest.fn(),
-  on: jest.fn(),
-};
-jest.mock('../../src/db', () => db);
+jest.mock('../../src/db', () => ({ query: jest.fn(), on: jest.fn() }));
+const db = require('../../src/db');
 
 const request = require('supertest');
 const app = require('../../src/app');

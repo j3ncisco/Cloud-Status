@@ -7,5 +7,5 @@ module.exports = {
   coverageThreshold: {
     global: { lines: 75, functions: 75 },
   },
-  setupFilesAfterFramework: ['./tests/setup.js'],
+  setupFilesAfterEnv: ['./tests/setup.js'],
 };
