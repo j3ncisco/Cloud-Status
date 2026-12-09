@@ -101,7 +101,7 @@ header h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
 /* ── Banner ────────────────────────────────────────────────────────────────── */
 #banner {
   padding: 28px 24px 12px;
-  max-width: 1200px;
+  max-width: none;
   margin: 0 auto;
 }
 .banner-card {
@@ -127,7 +127,7 @@ header h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
 
 /* ── Provider Grid ─────────────────────────────────────────────────────────── */
 #providers {
-  max-width: 1200px;
+  max-width: none;
   margin: 16px auto;
   padding: 0 24px;
   display: grid;
@@ -225,7 +225,7 @@ header h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
 
 /* ── History Section ───────────────────────────────────────────────────────── */
 #history {
-  max-width: 1200px;
+  max-width: none;
   margin: 16px auto 40px;
   padding: 0 24px;
 }
@@ -468,14 +468,16 @@ header h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
 }
 
 /* ── Scheduled maintenance (separate section) ───────────────────────────── */
-.maintenance { margin: 8px 0 24px; }
+.maintenance { margin: 8px auto 40px; padding: 0 24px; }
+@media (max-width: 640px) { .maintenance { padding: 0 12px; } }
 .maintenance h2 { font-size: 1rem; margin-bottom: 8px; }
 .maint-empty { font-size: 0.85rem; color: var(--text-muted); }
-.maint-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.maint-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .maint-item {
   display: grid; grid-template-columns: minmax(140px, auto) 1fr auto; gap: 12px;
-  align-items: baseline; padding: 8px 12px; border-radius: 8px;
-  background: var(--bg-card); border: 1px solid var(--border); font-size: 0.85rem;
+  align-items: baseline; padding: 10px 14px; border-radius: var(--radius-sm);
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-left: 3px solid var(--unknown); font-size: 0.85rem;
 }
 .maint-provider { font-weight: 600; }
 .maint-when { color: var(--text-muted); white-space: nowrap; }
@@ -483,7 +485,6 @@ header h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
   .maint-item { grid-template-columns: 1fr; gap: 2px; }
 }
 /* Collapsible maintenance section (below history, collapsed by default) */
-.maintenance { margin: 8px 0 24px; }
 .maintenance > summary {
   cursor: pointer; font-weight: 600; font-size: 1rem; padding: 6px 0; list-style: none;
 }
