@@ -11,21 +11,29 @@ let totalItems = 0;
 
 function renderItem(incident) {
   const emoji = STATUS_EMOJI[incident.status] || '❓';
-  return el('li', { class: `history-item ${incident.status}` },
+  const hidden = !!incident.hiddenAt;
+  return el('li', { class: `history-item ${incident.status}${hidden ? ' is-hidden' : ''}` },
     el('span', { class: 'history-emoji' }, emoji),
     el('div', { class: 'history-body' },
       el('div', { class: 'history-title' },
+        hidden ? el('span', { class: 'badge-hidden' }, 'Manually hidden') : null,
         incident.url
           ? el('a', { href: incident.url, target: '_blank', rel: 'noopener' }, incident.title)
           : incident.title
       ),
       el('div', { class: 'history-meta' },
         `${incident.provider.toUpperCase()} · ${incident.status}`,
-        incident.startedAt   ? ` · Started ${formatTime(incident.startedAt)}`   : '',
-        incident.resolvedAt  ? ` · Resolved ${formatTime(incident.resolvedAt)}` : ' · Ongoing',
+        incident.startedAt   ? ` · Started ${formatTime(Number(incident.startedAt))}`   : '',
+        incident.resolvedAt  ? ` · Resolved ${formatTime(Number(incident.resolvedAt))}` : ' · Ongoing',
+        hidden ? ` · Hidden ${formatTime(incident.hiddenAt)} — excluded from Overall Cloud Health` : '',
       ),
     ),
   );
+}
+
+/** Reload the list with the current filters (e.g. after hiding an incident). */
+export function reload() {
+  return load(currentParams);
 }
 
 export async function load(params = {}, append = false) {

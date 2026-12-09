@@ -12,6 +12,7 @@ const settingsRouter = require('./routes/settings');
 const pushRouter     = require('./routes/push');
 const cronRouter     = require('./routes/cron');
 const healthRouter   = require('./routes/health');
+const incidentsRouter = require('./routes/incidents');
 const { configureWebPush } = require('./config/vapid');
 
 // Configure here (not only in server.js) so serverless functions, which load
@@ -42,6 +43,7 @@ app.use('/api/history',  historyRouter);
 app.use('/api/settings', settingsRouter);
 app.use('/api/push',     pushRouter);
 app.use('/api/cron',     cronRouter);
+app.use('/api/incidents', incidentsRouter);
 app.use('/healthz',      healthRouter);
 
 // Catch-all: serve the SPA for any unmatched route

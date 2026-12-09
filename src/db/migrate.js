@@ -28,6 +28,9 @@ const SQL = `
   CREATE INDEX IF NOT EXISTS idx_incidents ON incidents(provider, started_at DESC);
   CREATE INDEX IF NOT EXISTS idx_incidents_open ON incidents(resolved_at) WHERE resolved_at IS NULL;
 
+  -- Set when the user marks an incident as not affecting them.
+  ALTER TABLE incidents ADD COLUMN IF NOT EXISTS hidden_at BIGINT;
+
   CREATE TABLE IF NOT EXISTS email_recipients (
     id         TEXT    PRIMARY KEY DEFAULT gen_random_uuid()::text,
     address    TEXT    NOT NULL UNIQUE,

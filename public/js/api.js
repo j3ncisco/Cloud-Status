@@ -32,4 +32,6 @@ export const deleteWebhook = (id)      => request(`/api/settings/webhooks/${id}`
 export const getVapidKey   = ()        => request('/api/push/vapid-public-key');
 export const subscribePush = (sub)     => request('/api/push/subscribe', { method: 'POST', body: sub });
 export const unsubscribePush = (endpoint) => request('/api/push/subscribe', { method: 'DELETE', body: { endpoint } });
+export const hideIncident   = (provider, incidentId) => request('/api/incidents/hide',   { method: 'POST', body: { provider, incidentId } });
+export const unhideIncident = (provider, incidentId) => request('/api/incidents/unhide', { method: 'POST', body: { provider, incidentId } });
 export { ApiError };

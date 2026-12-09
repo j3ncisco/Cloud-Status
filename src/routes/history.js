@@ -47,6 +47,7 @@ router.get('/', async (req, res) => {
         resolvedAt: row.resolved_at,
         lastUpdatedAt: row.last_updated_at,
         url: row.url,
+        hiddenAt: row.hidden_at ? Number(row.hidden_at) : null,
       })),
     });
   } catch (err) {

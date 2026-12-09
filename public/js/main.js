@@ -15,12 +15,18 @@ const POLL_INTERVAL = 60; // seconds
 async function refresh() {
   try {
     const data = await fetchStatus();
-    banner.render(data.overall);
+    banner.render(data);
     providerCard.renderAll(data.providers);
   } catch (err) {
     showToast('Could not fetch status: ' + err.message, 'error');
   }
 }
+
+// After an incident is hidden/unhidden, refresh both health scores and history.
+document.addEventListener('incidents-changed', () => {
+  refresh();
+  history.reload();
+});
 
 async function boot() {
   darkMode.init();

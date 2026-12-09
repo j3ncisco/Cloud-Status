@@ -2,7 +2,8 @@
 
 const cron = require('node-cron');
 const { fetchAll } = require('../fetchers');
-const { normalise } = require('../normaliser');
+const { normalise, incidentKey } = require('../normaliser');
+const { loadHiddenMap } = require('../db/hiddenIncidents');
 const { computeDiff, seedFromDB } = require('./diffEngine');
 const { notify } = require('../notifications');
 const db = require('../db');
@@ -19,13 +20,24 @@ async function poll() {
     // Detect changes and fire notifications
     const events = computeDiff(normalised.providers);
     if (events.length > 0) {
-      await notify(events);
+      await notify(await withoutHidden(events));
       await persistEvents(normalised, events);
     } else {
       await persistSnapshot(normalised);
     }
   } catch (err) {
     console.error('[poller] Poll cycle error:', err.message);
+  }
+}
+
+// Don't alert on incidents the user marked as not affecting them.
+async function withoutHidden(events) {
+  try {
+    const hidden = await loadHiddenMap();
+    return events.filter((e) => !hidden.has(incidentKey(e.provider, e.incidentId)));
+  } catch (err) {
+    console.warn('[poller] Could not load hidden incidents; notifying for all:', err.message);
+    return events;
   }
 }
 
