@@ -2,6 +2,7 @@
 // Incidents the user hid are already excluded by the API.
 
 import { el, clear } from './ui.js';
+import { isEnabled, isDown, sceneHTML } from './thisIsFine.js';
 
 export function render(data) {
   const container = document.getElementById('banner');
@@ -18,12 +19,23 @@ export function render(data) {
     ? `Excludes ${hidden} hidden incident${hidden === 1 ? '' : 's'} — unhide them in Incident History`
     : 'Across all monitored providers';
 
+  let visual;
+  let headline = `${label} — ${score}%`;
+  if (isEnabled()) {
+    const wrap = document.createElement('div');
+    wrap.innerHTML = sceneHTML(score);
+    visual = wrap.firstElementChild;
+    if (isDown(score)) headline = `All systems down — ${score}%`;
+  } else {
+    visual = el('div', { class: 'banner-emoji' }, emoji);
+  }
+
   container.appendChild(
     el('div', { class: `banner-card status-${status}` },
-      el('div', { class: 'banner-emoji' }, emoji),
+      visual,
       el('div', { class: 'banner-text' },
         el('div', { class: 'banner-title' }, 'Overall Cloud Health Status'),
-        el('div', { class: 'banner-label' }, `${label} — ${score}%`),
+        el('div', { class: 'banner-label' }, headline),
         el('div', { class: 'banner-sub' }, sub),
       ),
     ),

@@ -8,6 +8,7 @@ import * as history     from './history.js';
 import * as settings    from './settings.js';
 import * as push        from './push.js';
 import * as countdown   from './countdown.js';
+import * as thisIsFine  from './thisIsFine.js';
 import { fetchStatus }  from './api.js';
 import { showToast }    from './ui.js';
 
@@ -30,9 +31,12 @@ document.addEventListener('incidents-changed', () => {
   history.reload();
 });
 
+document.addEventListener('this-is-fine-changed', refresh);
+
 async function boot() {
   darkMode.init();
   settings.init();
+  thisIsFine.initToggle();
   await push.registerSW();
   await refresh();
   history.init();
