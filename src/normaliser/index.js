@@ -275,11 +275,130 @@ function computeOverall(providers) {
 
 // ── Main export ───────────────────────────────────────────────────────────────
 
+// ── Statuspage (Snapdocs, Blend) ─────────────────────────────────────────────
+// Planned maintenance is listed separately and does not change health.
+
+const STATUSPAGE_COMPONENT = {
+  operational: 'operational',
+  under_maintenance: 'operational',
+  degraded_performance: 'degraded',
+  partial_outage: 'degraded',
+  major_outage: 'outage',
+};
+
+const STATUSPAGE_IMPACT = { critical: 'outage', major: 'outage', minor: 'degraded', none: 'degraded' };
+
+function normaliseStatuspage(id, name) {
+  return (fetched) => {
+    if (!fetched.raw) return buildProvider(id, name, 'unknown', [], [], fetched.fetchedAt);
+
+    const { components, incidents, maintenances } = fetched.raw;
+    const activeIncidents = incidents.map((i) => ({
+      id: String(i.id),
+      title: i.name,
+      status: STATUSPAGE_IMPACT[i.impact] || 'degraded',
+      affectedRegions: i.components || [],
+      startedAt: i.created ? new Date(i.created).getTime() : null,
+      url: i.url || null,
+    }));
+
+    const componentStatuses = components.map((c) => STATUSPAGE_COMPONENT[c.status] || 'operational');
+    const overall = worstOf([...activeIncidents.map((i) => i.status), ...componentStatuses]);
+
+    return {
+      ...buildProvider(id, name, overall, [], activeIncidents, fetched.fetchedAt),
+      maintenance: maintenances.map((m) => ({
+        id: String(m.id), title: m.name, starts: m.starts, ends: m.ends, url: m.url,
+      })),
+    };
+  };
+}
+
+// ── Cotality (CoreLogic) ─────────────────────────────────────────────────────
+
+function normaliseCotality(fetched) {
+  if (!fetched.raw) return buildProvider('cotality', 'Cotality (CoreLogic)', 'unknown', [], [], fetched.fetchedAt);
+
+  const { overall, components, maintenances } = fetched.raw;
+  const issues = components.filter((c) => c.status === 'degraded' || c.status === 'outage');
+
+  const activeIncidents = issues.map((c) => ({
+    id: c.name,
+    title: `${c.name}: ${c.status}`,
+    status: c.status,
+    affectedRegions: [c.name],
+    startedAt: null,
+    url: null,
+  }));
+
+  const headline = overall === 'maintenance' ? 'operational' : overall;
+  const status = worstOf([headline, ...activeIncidents.map((i) => i.status)]);
+
+  return {
+    ...buildProvider('cotality', 'Cotality (CoreLogic)', status, [], activeIncidents, fetched.fetchedAt),
+    maintenance: maintenances.map((m) => ({ id: m.title, title: m.title, starts: null, ends: null })),
+  };
+}
+
+// ── ICE Mortgage Technology ──────────────────────────────────────────────────
+
+// ICE lists one alert per segment, so the same window appears once for each
+// segment (e.g. Customer Acquisition and Loan Manufacturing). Merge windows
+// that share a start and end time into one row.
+function mergeWindows(windows) {
+  const byWindow = new Map();
+  for (const m of windows) {
+    const key = `${m.starts}|${m.ends}`;
+    const [segment, ...rest] = m.title.split(': ');
+    const subject = rest.join(': ') || m.title;
+    if (!byWindow.has(key)) {
+      byWindow.set(key, { id: key, starts: m.starts, ends: m.ends, subject, segments: [], affected: [] });
+    }
+    const entry = byWindow.get(key);
+    if (!entry.segments.includes(segment)) entry.segments.push(segment);
+    for (const a of m.affected || []) if (!entry.affected.includes(a)) entry.affected.push(a);
+  }
+  return [...byWindow.values()].map((e) => ({
+    id: e.id,
+    title: `${e.segments.join(' · ')}: ${e.subject}`,
+    starts: e.starts,
+    ends: e.ends,
+    affected: e.affected,
+  }));
+}
+
+function normaliseICE(fetched) {
+  if (!fetched.raw) return buildProvider('ice', 'ICE Mortgage Technology', 'unknown', [], [], fetched.fetchedAt);
+
+  const activeIncidents = fetched.raw.incidents.map((i) => ({
+    id: i.id,
+    title: i.title,
+    status: i.severity,
+    affectedRegions: i.services,
+    startedAt: i.updated ? new Date(i.updated).getTime() : null,
+    url: i.url,
+    detail: i.detail,
+  }));
+
+  const overall = activeIncidents.length > 0
+    ? worstOf(activeIncidents.map((i) => i.status))
+    : 'operational';
+
+  return {
+    ...buildProvider('ice', 'ICE Mortgage Technology', overall, [], activeIncidents, fetched.fetchedAt),
+    maintenance: mergeWindows(fetched.raw.maintenances),
+  };
+}
+
 const NORMALISERS = [
   { id: 'aws',        fn: normaliseAWS },
   { id: 'gcp',        fn: normaliseGCP },
   { id: 'azure',      fn: normaliseAzure },
   { id: 'cloudflare', fn: normaliseCloudflare },
+  { id: 'snapdocs',   fn: normaliseStatuspage('snapdocs', 'Snapdocs') },
+  { id: 'cotality',   fn: normaliseCotality },
+  { id: 'blend',      fn: normaliseStatuspage('blend', 'Blend') },
+  { id: 'ice',        fn: normaliseICE },
 ];
 
 function normalise(rawResults) {

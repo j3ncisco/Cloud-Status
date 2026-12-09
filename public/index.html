@@ -24,6 +24,9 @@
 <!-- Provider cards -->
 <section id="providers" aria-label="Provider status"></section>
 
+<!-- Scheduled maintenance (kept out of the provider cards) -->
+<section id="maintenance" class="maintenance" aria-label="Scheduled maintenance"></section>
+
 <!-- Incident history -->
 <section id="history" aria-label="Incident history">
   <h2>Incident History</h2>
@@ -34,6 +37,10 @@
       <option value="gcp">Google Cloud</option>
       <option value="azure">Azure</option>
       <option value="cloudflare">Cloudflare</option>
+      <option value="snapdocs">Snapdocs</option>
+      <option value="cotality">Cotality (CoreLogic)</option>
+      <option value="blend">Blend</option>
+      <option value="ice">ICE Mortgage Technology</option>
     </select>
     <select id="history-status" aria-label="Filter by status">
       <option value="">All statuses</option>

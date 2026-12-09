@@ -43,10 +43,12 @@ describe('normalise', () => {
     cloudflare: { raw: null, error: 'timeout', fetchedAt: Date.now() },
   };
 
-  test('returns four providers even when all fetches fail', () => {
+  test('returns all eight providers even when all fetches fail', () => {
     const result = normalise(allErrorInput);
-    expect(result.providers).toHaveLength(4);
-    expect(result.providers.map((p) => p.id).sort()).toEqual(['aws', 'azure', 'cloudflare', 'gcp']);
+    expect(result.providers).toHaveLength(8);
+    expect(result.providers.map((p) => p.id).sort()).toEqual(
+      ['aws', 'azure', 'blend', 'cloudflare', 'cotality', 'gcp', 'ice', 'snapdocs']
+    );
   });
 
   test('all unknown when all fetches fail', () => {
@@ -149,6 +151,6 @@ describe('normalise — provider isolation', () => {
       cloudflare: { raw: { components: [], incidents: [] }, fetchedAt: Date.now() },
     });
     const byId = Object.fromEntries(result.providers.map((p) => [p.id, p.status]));
-    expect(byId).toEqual({ aws: 'operational', gcp: 'unknown', azure: 'operational', cloudflare: 'operational' });
+    expect(byId).toMatchObject({ aws: 'operational', gcp: 'unknown', azure: 'operational', cloudflare: 'operational' });
   });
 });

@@ -4,12 +4,19 @@ const fetchAWSStatus = require('./aws');
 const fetchGCPStatus = require('./gcp');
 const fetchAzureStatus = require('./azure');
 const fetchCloudflareStatus = require('./cloudflare');
+const fetchStatuspage = require('./statuspage');
+const fetchCotality = require('./cotality');
+const fetchICE = require('./ice');
 
 const FETCHERS = [
   { id: 'aws', fn: fetchAWSStatus },
   { id: 'gcp', fn: fetchGCPStatus },
   { id: 'azure', fn: fetchAzureStatus },
   { id: 'cloudflare', fn: fetchCloudflareStatus },
+  { id: 'snapdocs', fn: () => fetchStatuspage('https://status.snapdocs.com') },
+  { id: 'cotality', fn: fetchCotality },
+  { id: 'blend', fn: () => fetchStatuspage('https://status.blend.com') },
+  { id: 'ice', fn: fetchICE },
 ];
 
 async function fetchAll() {
