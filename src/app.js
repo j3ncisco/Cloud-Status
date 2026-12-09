@@ -12,6 +12,11 @@ const settingsRouter = require('./routes/settings');
 const pushRouter     = require('./routes/push');
 const cronRouter     = require('./routes/cron');
 const healthRouter   = require('./routes/health');
+const { configureWebPush } = require('./config/vapid');
+
+// Configure here (not only in server.js) so serverless functions, which load
+// app.js directly, can send push notifications too.
+configureWebPush();
 
 const app = express();
 

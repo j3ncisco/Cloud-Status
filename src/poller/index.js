@@ -67,14 +67,22 @@ async function persistEvents(normalised, events) {
   }
 }
 
-async function start() {
-  // Seed diff engine from open incidents in DB to avoid false NEW alerts after restart
+// Seed the diff engine from open incidents in the DB so a fresh process
+// (server restart, or every serverless cron invocation) doesn't re-announce
+// already-known incidents as NEW. Returns false if the DB is unreachable.
+async function seedOpenIncidents() {
   try {
     const { rows } = await db.query('SELECT * FROM incidents WHERE resolved_at IS NULL');
     seedFromDB(rows);
+    return true;
   } catch (e) {
     console.warn('[poller] Could not seed from DB:', e.message);
+    return false;
   }
+}
+
+async function start() {
+  await seedOpenIncidents();
 
   // Run immediately on startup, then on schedule
   await poll();
@@ -119,4 +127,4 @@ async function getStatus() {
   return inflight;
 }
 
-module.exports = { start, poll, getLastResult, getStatus, STATUS_TTL_MS };
+module.exports = { start, poll, seedOpenIncidents, getLastResult, getStatus, STATUS_TTL_MS };

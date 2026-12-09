@@ -14,10 +14,15 @@ function getVapidKeys() {
 
 function configureWebPush() {
   const keys = getVapidKeys();
-  if (keys) {
+  if (!keys) return false;
+  try {
     webpush.setVapidDetails(keys.subject, keys.publicKey, keys.privateKey);
+    return true;
+  } catch (err) {
+    // Malformed keys must not take the whole app down; push just stays off.
+    console.error('[vapid] Invalid VAPID configuration, push disabled:', err.message);
+    return false;
   }
-  return !!keys;
 }
 
 // Generate new VAPID keys when called directly: node src/config/vapid.js --generate
