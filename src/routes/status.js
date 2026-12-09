@@ -2,33 +2,31 @@
 
 const express = require('express');
 const { getStatus } = require('../poller');
-const { applyPersonal } = require('../normaliser');
+const { excludeHidden } = require('../normaliser');
 const { loadHiddenMap } = require('../db/hiddenIncidents');
 
 const router = express.Router();
 
 const UNAVAILABLE = { error: 'Status not yet available. Try again shortly.' };
 
-// Global status + the user's personal view (hidden incidents excluded).
-// If the DB is unreachable, fall back to "nothing hidden" so status still loads.
-async function getPersonalStatus() {
+// Current status with the user's hidden incidents removed. If the DB is
+// unreachable, nothing is treated as hidden so status still loads.
+async function getVisibleStatus() {
   const result = await getStatus();
   if (!result) return null;
 
   let hidden = new Map();
-  let personalAvailable = true;
   try {
     hidden = await loadHiddenMap();
   } catch (err) {
     console.error('[routes/status] Could not load hidden incidents:', err.message);
-    personalAvailable = false;
   }
-  return { ...applyPersonal(result, hidden), personalAvailable };
+  return excludeHidden(result, hidden);
 }
 
 router.get('/', async (req, res, next) => {
   try {
-    const result = await getPersonalStatus();
+    const result = await getVisibleStatus();
     if (!result) return res.status(503).json(UNAVAILABLE);
     res.json(result);
   } catch (err) {
@@ -38,7 +36,7 @@ router.get('/', async (req, res, next) => {
 
 router.get('/:provider', async (req, res, next) => {
   try {
-    const result = await getPersonalStatus();
+    const result = await getVisibleStatus();
     if (!result) return res.status(503).json(UNAVAILABLE);
 
     const provider = result.providers.find((p) => p.id === req.params.provider);
@@ -51,4 +49,3 @@ router.get('/:provider', async (req, res, next) => {
 });
 
 module.exports = router;
-module.exports.getPersonalStatus = getPersonalStatus;

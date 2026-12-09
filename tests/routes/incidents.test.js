@@ -67,15 +67,15 @@ describe('POST /api/incidents/unhide', () => {
   });
 });
 
-describe('GET /api/status personal view', () => {
-  test('excludes hidden incidents from overall but not global', async () => {
+describe('GET /api/status excludes hidden incidents', () => {
+  test('hidden incidents are removed from cards and the overall score', async () => {
     db.query.mockResolvedValue({ rows: [{ provider: 'cloudflare', incident_id: 'cf1', hidden_at: '5' }] });
     const res = await request(app).get('/api/status');
     expect(res.status).toBe(200);
-    expect(res.body.global.status).toBe('degraded');
+    expect(res.body).not.toHaveProperty('global');
     expect(res.body.overall.status).toBe('operational');
     expect(res.body.hiddenCount).toBe(1);
-    expect(res.body.providers[1].activeIncidents[0]).toMatchObject({ hidden: true, hiddenAt: 5 });
+    expect(res.body.providers[1]).toMatchObject({ status: 'operational', activeIncidents: [] });
   });
 
   test('still serves status when the DB is down (nothing treated as hidden)', async () => {
@@ -83,7 +83,7 @@ describe('GET /api/status personal view', () => {
     db.query.mockRejectedValue(new Error('db down'));
     const res = await request(app).get('/api/status');
     expect(res.status).toBe(200);
-    expect(res.body.personalAvailable).toBe(false);
-    expect(res.body.overall).toEqual(res.body.global);
+    expect(res.body.hiddenCount).toBe(0);
+    expect(res.body.providers[1].activeIncidents).toHaveLength(1);
   });
 });

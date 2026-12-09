@@ -1,7 +1,7 @@
 // Incident history list with provider/status filters and load-more pagination.
 
 import { el, clear, formatTime, showToast } from './ui.js';
-import { fetchHistory } from './api.js';
+import { fetchHistory, unhideIncident } from './api.js';
 
 const STATUS_EMOJI = { operational: '😊', degraded: '😐', outage: '😟', unknown: '❓' };
 
@@ -9,25 +9,47 @@ let currentPage = 1;
 let currentParams = {};
 let totalItems = 0;
 
+async function onUnhide(incident, button) {
+  button.disabled = true;
+  try {
+    await unhideIncident(incident.provider, String(incident.incidentId));
+    showToast('Incident unhidden — included in Overall Cloud Health again.', 'success');
+    document.dispatchEvent(new CustomEvent('incidents-changed'));
+  } catch (err) {
+    button.disabled = false;
+    showToast('Could not unhide incident: ' + err.message, 'error');
+  }
+}
+
 function renderItem(incident) {
   const emoji = STATUS_EMOJI[incident.status] || '❓';
   const hidden = !!incident.hiddenAt;
+
+  let unhideBtn = null;
+  if (hidden) {
+    unhideBtn = el('button', { class: 'incident-action', type: 'button' }, 'Unhide');
+    unhideBtn.addEventListener('click', () => onUnhide(incident, unhideBtn));
+  }
+
   return el('li', { class: `history-item ${incident.status}${hidden ? ' is-hidden' : ''}` },
     el('span', { class: 'history-emoji' }, emoji),
     el('div', { class: 'history-body' },
       el('div', { class: 'history-title' },
-        hidden ? el('span', { class: 'badge-hidden' }, 'Manually hidden') : null,
-        incident.url
-          ? el('a', { href: incident.url, target: '_blank', rel: 'noopener' }, incident.title)
-          : incident.title
+        hidden ? el('span', { class: 'badge-hidden' }, 'Hidden') : null,
+        el('span', { class: 'history-title-text' },
+          incident.url
+            ? el('a', { href: incident.url, target: '_blank', rel: 'noopener' }, incident.title)
+            : incident.title
+        ),
       ),
       el('div', { class: 'history-meta' },
         `${incident.provider.toUpperCase()} · ${incident.status}`,
         incident.startedAt   ? ` · Started ${formatTime(Number(incident.startedAt))}`   : '',
         incident.resolvedAt  ? ` · Resolved ${formatTime(Number(incident.resolvedAt))}` : ' · Ongoing',
-        hidden ? ` · Hidden ${formatTime(incident.hiddenAt)} — excluded from Overall Cloud Health` : '',
+        hidden ? ` · Hidden ${formatTime(incident.hiddenAt)}` : '',
       ),
     ),
+    unhideBtn,
   );
 }
 

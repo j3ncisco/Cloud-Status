@@ -301,62 +301,52 @@ function normalise(rawResults) {
   };
 }
 
-// ── Personal view (incidents the user marked as not affecting them) ──────────
+// ── Hidden incidents (marked by the user as not affecting them) ──────────────
 
 function incidentKey(provider, incidentId) {
   return `${provider}:${incidentId}`;
 }
 
 /**
- * Derive the user's personal view from a normalised result.
+ * Remove hidden incidents from a normalised result and recompute health, so
+ * there is a single, dynamic Overall Cloud Health Status. With nothing hidden
+ * the result is identical to the provider-reported health.
  *
- * - `global`  — the provider-reported health (all incidents), unchanged.
- * - `overall` — personal health, excluding incidents the user hid.
- * - Each provider keeps its global `status`/`score`/`emoji` and gains
- *   `personal: { status, score, emoji }`; each incident gains `hidden`/`hiddenAt`.
- *
- * A provider's personal status is only recomputed when at least one of its
- * incidents is hidden; it then becomes the worst of the remaining visible
- * incidents (or operational if none remain). Unknown stays unknown.
+ * A provider's status is only recomputed when at least one of its incidents is
+ * hidden; it then becomes the worst of its remaining incidents (or operational
+ * if none remain). Unknown stays unknown. The input is not mutated.
  *
  * @param {object} result   output of normalise()
  * @param {Map<string, number>} hidden  incidentKey → hiddenAt timestamp
  */
-function applyPersonal(result, hidden = new Map()) {
+function excludeHidden(result, hidden = new Map()) {
   let hiddenCount = 0;
 
   const providers = result.providers.map((p) => {
-    const activeIncidents = p.activeIncidents.map((inc) => {
-      const hiddenAt = hidden.get(incidentKey(p.id, inc.id)) ?? null;
-      if (hiddenAt) hiddenCount++;
-      return { ...inc, hidden: !!hiddenAt, hiddenAt };
-    });
+    const visible = p.activeIncidents.filter((inc) => !hidden.has(incidentKey(p.id, inc.id)));
+    const removed = p.activeIncidents.length - visible.length;
+    if (removed === 0) return p;
+    hiddenCount += removed;
 
-    let personalStatus = p.status;
-    const anyHidden = activeIncidents.some((i) => i.hidden);
-    if (anyHidden && p.status !== 'unknown') {
-      const visible = activeIncidents.filter((i) => !i.hidden).map((i) => i.status);
-      personalStatus = visible.length > 0 ? worstOf(visible) : 'operational';
-    }
+    const status = p.status === 'unknown'
+      ? 'unknown'
+      : (visible.length > 0 ? worstOf(visible.map((i) => i.status)) : 'operational');
 
     return {
       ...p,
-      activeIncidents,
-      personal: {
-        status: personalStatus,
-        score: STATUS_SCORE[personalStatus] ?? 0.5,
-        emoji: STATUS_EMOJI[personalStatus] || '❓',
-      },
+      status,
+      emoji: STATUS_EMOJI[status] || '❓',
+      score: STATUS_SCORE[status] ?? 0.5,
+      activeIncidents: visible,
     };
   });
 
   return {
-    global: computeOverall(result.providers),
-    overall: computeOverall(providers.map((p) => ({ ...p, ...p.personal }))),
+    overall: computeOverall(providers),
     hiddenCount,
     providers,
     polledAt: result.polledAt,
   };
 }
 
-module.exports = { normalise, applyPersonal, incidentKey, STATUS_EMOJI, STATUS_SCORE, worstOf };
+module.exports = { normalise, excludeHidden, incidentKey, STATUS_EMOJI, STATUS_SCORE, worstOf };
