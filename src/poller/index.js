@@ -93,4 +93,30 @@ function getLastResult() {
   return lastResult;
 }
 
-module.exports = { start, poll, getLastResult };
+// On serverless (Vercel) each instance starts with an empty cache and the
+// cron runs rarely, so fetch on demand when the cached result is missing or
+// stale. Concurrent callers share one in-flight fetch. This path only
+// fetches + normalises; notifications and persistence stay in poll().
+const STATUS_TTL_MS = 60 * 1000;
+let inflight = null;
+
+async function getStatus() {
+  if (lastResult && Date.now() - lastResult.polledAt < STATUS_TTL_MS) {
+    return lastResult;
+  }
+  if (!inflight) {
+    inflight = fetchAll()
+      .then((raw) => {
+        lastResult = normalise(raw);
+        return lastResult;
+      })
+      .catch((err) => {
+        console.error('[poller] On-demand fetch error:', err.message);
+        return lastResult; // serve stale data (or null) rather than fail
+      })
+      .finally(() => { inflight = null; });
+  }
+  return inflight;
+}
+
+module.exports = { start, poll, getLastResult, getStatus, STATUS_TTL_MS };

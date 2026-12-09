@@ -275,13 +275,24 @@ function computeOverall(providers) {
 
 // ── Main export ───────────────────────────────────────────────────────────────
 
+const NORMALISERS = [
+  { id: 'aws',        fn: normaliseAWS },
+  { id: 'gcp',        fn: normaliseGCP },
+  { id: 'azure',      fn: normaliseAzure },
+  { id: 'cloudflare', fn: normaliseCloudflare },
+];
+
 function normalise(rawResults) {
-  const providers = [
-    normaliseAWS(rawResults.aws || { raw: null }),
-    normaliseGCP(rawResults.gcp || { raw: null }),
-    normaliseAzure(rawResults.azure || { raw: null }),
-    normaliseCloudflare(rawResults.cloudflare || { raw: null }),
-  ];
+  // Each provider is isolated: a malformed payload from one provider marks
+  // only that provider "unknown" instead of failing the whole poll.
+  const providers = NORMALISERS.map(({ id, fn }) => {
+    try {
+      return fn(rawResults[id] || { raw: null });
+    } catch (err) {
+      console.error(`[normaliser] ${id} failed:`, err.message);
+      return fn({ raw: null });
+    }
+  });
 
   return {
     overall: computeOverall(providers),

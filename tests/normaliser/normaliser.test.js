@@ -136,3 +136,19 @@ describe('normalise — AWS', () => {
     expect(aws.activeIncidents).toHaveLength(1);
   });
 });
+
+// ── Provider isolation ────────────────────────────────────────────────────────
+
+describe('normalise — provider isolation', () => {
+  test('malformed payload from one provider marks only that provider unknown', () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const result = normalise({
+      aws:        { raw: { issues: [], regionMap: {} }, source: 'json', fetchedAt: Date.now() },
+      gcp:        { raw: { active: 'not-an-array' }, fetchedAt: Date.now() }, // would throw
+      azure:      { raw: { active: [] }, fetchedAt: Date.now() },
+      cloudflare: { raw: { components: [], incidents: [] }, fetchedAt: Date.now() },
+    });
+    const byId = Object.fromEntries(result.providers.map((p) => [p.id, p.status]));
+    expect(byId).toEqual({ aws: 'operational', gcp: 'unknown', azure: 'operational', cloudflare: 'operational' });
+  });
+});

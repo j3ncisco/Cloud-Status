@@ -5,6 +5,7 @@ jest.mock('../../src/poller', () => ({
   start: jest.fn().mockResolvedValue(undefined),
   poll: jest.fn().mockResolvedValue(undefined),
   getLastResult: jest.fn(),
+  getStatus: jest.fn(),
 }));
 
 // Mock the DB so no real connection is needed
@@ -15,7 +16,7 @@ jest.mock('../../src/db', () => ({
 
 const request = require('supertest');
 const app = require('../../src/app');
-const { getLastResult } = require('../../src/poller');
+const { getStatus } = require('../../src/poller');
 
 const MOCK_RESULT = {
   overall: { score: 1.0, status: 'operational', label: 'Operational', emoji: '😊' },
@@ -29,7 +30,7 @@ const MOCK_RESULT = {
 };
 
 beforeEach(() => {
-  getLastResult.mockReturnValue(MOCK_RESULT);
+  getStatus.mockResolvedValue(MOCK_RESULT);
 });
 
 describe('GET /api/status', () => {
@@ -43,7 +44,7 @@ describe('GET /api/status', () => {
   });
 
   test('returns 503 when no data available yet', async () => {
-    getLastResult.mockReturnValue(null);
+    getStatus.mockResolvedValue(null);
     const res = await request(app).get('/api/status');
     expect(res.status).toBe(503);
   });
@@ -62,7 +63,7 @@ describe('GET /api/status/:provider', () => {
   });
 
   test('returns 503 when no data available yet', async () => {
-    getLastResult.mockReturnValue(null);
+    getStatus.mockResolvedValue(null);
     const res = await request(app).get('/api/status/aws');
     expect(res.status).toBe(503);
   });
