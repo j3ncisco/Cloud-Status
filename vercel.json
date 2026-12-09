@@ -1,7 +1,8 @@
 {
   "version": 2,
   "builds": [
-    { "src": "src/app.js", "use": "@vercel/node" }
+    { "src": "src/app.js", "use": "@vercel/node" },
+    { "src": "public/**",  "use": "@vercel/static" }
   ],
   "routes": [
     { "src": "/css/(.*)", "dest": "/public/css/$1" },
