@@ -7,6 +7,7 @@
   "routes": [
     { "src": "/css/(.*)", "dest": "/public/css/$1" },
     { "src": "/js/(.*)",  "dest": "/public/js/$1" },
+    { "src": "/theme/(.*)", "dest": "/public/theme/$1" },
     { "src": "/sw.js",    "dest": "/public/sw.js" },
     { "src": "/api/(.*)", "dest": "src/app.js" },
     { "src": "/healthz",  "dest": "src/app.js" },
