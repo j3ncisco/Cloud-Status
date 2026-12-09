@@ -278,6 +278,12 @@ header h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
   transition: background var(--transition);
 }
 .load-more-btn:hover { background: var(--border); }
+.load-more-btn:disabled { opacity: 0.45; cursor: default; background: var(--bg-card); }
+
+/* Pager under history and maintenance lists */
+.pager { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 12px; flex-wrap: wrap; }
+.pager .load-more-btn { margin-top: 0; }
+.pager-info { font-size: 0.8rem; color: var(--text-muted); }
 
 /* ── Settings Panel ────────────────────────────────────────────────────────── */
 #settings-overlay {
