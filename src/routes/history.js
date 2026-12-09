@@ -5,7 +5,7 @@ const db = require('../db');
 
 const router = express.Router();
 
-const VALID_PROVIDERS = ['aws', 'gcp', 'azure', 'cloudflare'];
+const { PROVIDER_IDS: VALID_PROVIDERS } = require('../normaliser');
 const VALID_STATUSES  = ['operational', 'degraded', 'outage', 'unknown'];
 
 router.get('/', async (req, res) => {

@@ -24,9 +24,6 @@
 <!-- Provider cards -->
 <section id="providers" aria-label="Provider status"></section>
 
-<!-- Scheduled maintenance (kept out of the provider cards) -->
-<section id="maintenance" class="maintenance" aria-label="Scheduled maintenance"></section>
-
 <!-- Incident history -->
 <section id="history" aria-label="Incident history">
   <h2>Incident History</h2>
@@ -52,6 +49,12 @@
   <ul id="history-list" class="history-list"></ul>
   <button id="load-more-btn" class="load-more-btn" style="display:none">Load more</button>
 </section>
+
+<!-- Scheduled maintenance: below history, collapsed by default -->
+<details id="maintenance" class="maintenance" aria-label="Scheduled maintenance">
+  <summary>🔧 Scheduled Maintenance <span id="maintenance-count" class="maint-count"></span></summary>
+  <div id="maintenance-body"></div>
+</details>
 
 <!-- Settings overlay + drawer -->
 <div id="settings-overlay"></div>

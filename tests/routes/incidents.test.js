@@ -50,6 +50,18 @@ describe('POST /api/incidents/hide', () => {
     const res = await request(app).post('/api/incidents/hide').send({ provider: 'bogus', incidentId: 'cf1' });
     expect(res.status).toBe(400);
   });
+
+  test('hides an incident from a newer provider (regression: ICE returned 400)', async () => {
+    const ice = { id: 'Encompass|DUO login error', title: 'DUO login error', status: 'degraded', affectedRegions: ['Encompass'], startedAt: 1700000000000, url: null };
+    getStatus.mockResolvedValue({
+      ...STATUS,
+      providers: [...STATUS.providers, { id: 'ice', status: 'degraded', score: 0.5, activeIncidents: [ice] }],
+    });
+    db.query.mockResolvedValue({ rowCount: 1 });
+    const res = await request(app).post('/api/incidents/hide').send({ provider: 'ice', incidentId: 'Encompass|DUO login error' });
+    expect(res.status).toBe(200);
+    expect(db.query.mock.calls[0][1][0]).toBe('ice');
+  });
 });
 
 describe('POST /api/incidents/unhide', () => {

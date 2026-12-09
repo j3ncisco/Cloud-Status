@@ -9,7 +9,7 @@ const { hideIncident, unhideIncident } = require('../db/hiddenIncidents');
 
 const router = express.Router();
 
-const VALID_PROVIDERS = ['aws', 'gcp', 'azure', 'cloudflare'];
+const { PROVIDER_IDS: VALID_PROVIDERS } = require('../normaliser');
 
 function parseBody(req, res) {
   const { provider, incidentId } = req.body || {};

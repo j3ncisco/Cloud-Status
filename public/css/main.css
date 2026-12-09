@@ -482,3 +482,13 @@ header h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
 @media (max-width: 640px) {
   .maint-item { grid-template-columns: 1fr; gap: 2px; }
 }
+/* Collapsible maintenance section (below history, collapsed by default) */
+.maintenance { margin: 8px 0 24px; }
+.maintenance > summary {
+  cursor: pointer; font-weight: 600; font-size: 1rem; padding: 6px 0; list-style: none;
+}
+.maintenance > summary::-webkit-details-marker { display: none; }
+.maintenance > summary::before { content: "▸ "; display: inline-block; transition: transform .15s; }
+.maintenance[open] > summary::before { content: "▾ "; }
+.maint-count { font-weight: 400; color: var(--text-muted); font-size: 0.85rem; }
+.maintenance > div { margin-top: 8px; }

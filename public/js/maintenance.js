@@ -1,4 +1,4 @@
-// Scheduled maintenance, shown in its own section below the provider cards.
+// Scheduled maintenance, in a collapsed section below Incident History.
 // Only upcoming or in-progress windows arrive from the API.
 
 import { el, clear, formatTime } from './ui.js';
@@ -12,22 +12,23 @@ function windowText(m) {
 }
 
 export function render(providers) {
-  const section = document.getElementById('maintenance');
-  if (!section) return;
-  clear(section);
+  const body = document.getElementById('maintenance-body');
+  const count = document.getElementById('maintenance-count');
+  if (!body) return;
+  clear(body);
 
   const rows = providers
     .flatMap((p) => (p.maintenance || []).map((m) => ({ ...m, provider: p.name })))
     .sort((a, b) => startOf(a) - startOf(b));
 
-  section.appendChild(el('h2', {}, '🔧 Scheduled Maintenance'));
+  if (count) count.textContent = rows.length ? `(${rows.length} upcoming)` : '';
 
   if (rows.length === 0) {
-    section.appendChild(el('p', { class: 'maint-empty' }, 'No upcoming maintenance.'));
+    body.appendChild(el('p', { class: 'maint-empty' }, 'No upcoming maintenance.'));
     return;
   }
 
-  section.appendChild(
+  body.appendChild(
     el('ul', { class: 'maint-list' },
       ...rows.map((m) =>
         el('li', { class: 'maint-item' },

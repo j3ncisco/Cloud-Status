@@ -468,4 +468,8 @@ function excludeHidden(result, hidden = new Map()) {
   };
 }
 
-module.exports = { normalise, excludeHidden, incidentKey, STATUS_EMOJI, STATUS_SCORE, worstOf };
+// Every provider the dashboard knows about. Routes validate against this so a
+// new provider can be hidden and filtered without touching each route.
+const PROVIDER_IDS = NORMALISERS.map((n) => n.id);
+
+module.exports = { normalise, excludeHidden, incidentKey, STATUS_EMOJI, STATUS_SCORE, worstOf, PROVIDER_IDS };
