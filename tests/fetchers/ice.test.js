@@ -1,0 +1,97 @@
+'use strict';
+
+// ice.js builds one rss-parser at load time, so every test shares this mock.
+const mockParseURL = jest.fn();
+jest.mock('rss-parser', () =>
+  jest.fn().mockImplementation(() => ({ parseURL: mockParseURL }))
+);
+
+const fetchICE = require('../../src/fetchers/ice');
+
+const HOUR = 60 * 60 * 1000;
+const recent = () => new Date(Date.now() - HOUR).toUTCString();
+const old = () => new Date(Date.now() - 100 * HOUR).toUTCString();
+
+function summary(platforms) {
+  return {
+    majorBusinessUnits: [{
+      uniqueId: 'mortgage-technology',
+      segments: [{ name: 'Loan Manufacturing', platforms }],
+      maintenanceAlerts: [],
+    }],
+  };
+}
+
+function platform(uniqueId, name, label) {
+  return { uniqueId, name, systemStatus: label ? { severity: { label } } : null };
+}
+
+function mockSummary(platforms) {
+  global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => summary(platforms) });
+}
+
+function mockFeeds(byId) {
+  mockParseURL.mockImplementation(async (url) => ({ items: byId[url.split('/').pop()] || [] }));
+}
+
+beforeEach(() => jest.clearAllMocks());
+
+describe('fetchICE: Informational Message platforms', () => {
+  test('reports a real incident posted under an Informational Message', async () => {
+    mockSummary([platform('encompass', 'Encompass', 'Informational Message')]);
+    mockFeeds({
+      encompass: [
+        { title: 'Encompass', pubDate: recent() },
+        { title: 'Encompass - HUD Service Outage', pubDate: recent(), contentSnippet: 'Get Agencies errors' },
+      ],
+    });
+
+    const { raw } = await fetchICE();
+    expect(raw.incidents).toHaveLength(1);
+    expect(raw.incidents[0].title).toBe('Encompass - HUD Service Outage');
+    expect(raw.incidents[0].severity).toBe('degraded');
+  });
+
+  test('ignores routine "New Programs Added" notices', async () => {
+    mockSummary([platform('ice-product-and-pricing-engine', 'ICE Product and Pricing Engine', 'Informational Message')]);
+    mockFeeds({
+      'ice-product-and-pricing-engine': [
+        { title: 'ICE Product and Pricing Engine', pubDate: recent() },
+        { title: 'ICE Product and Pricing Engine - Acme - New Programs Added in ICE PPE', pubDate: recent() },
+      ],
+    });
+
+    const { raw } = await fetchICE();
+    expect(raw.incidents).toHaveLength(0);
+  });
+
+  test('adds no placeholder incident when an informational feed is empty, old or fails', async () => {
+    mockSummary([
+      platform('a', 'A', 'Informational Message'),
+      platform('b', 'B', 'Informational Message'),
+    ]);
+    mockParseURL.mockImplementation(async (url) => {
+      if (url.endsWith('/a')) return { items: [{ title: 'A - Old outage', pubDate: old() }] };
+      throw new Error('feed down');
+    });
+
+    const { raw } = await fetchICE();
+    expect(raw.incidents).toHaveLength(0);
+  });
+
+  test('still adds a placeholder for Systems Affected when the feed fails', async () => {
+    mockSummary([platform('encompass', 'Encompass', 'Systems Affected')]);
+    mockParseURL.mockRejectedValue(new Error('feed down'));
+
+    const { raw } = await fetchICE();
+    expect(raw.incidents).toHaveLength(1);
+    expect(raw.incidents[0].title).toBe('Encompass: Systems Affected');
+  });
+
+  test('ignores platforms with no status', async () => {
+    mockSummary([platform('encompass', 'Encompass', null)]);
+    const { raw } = await fetchICE();
+    expect(raw.incidents).toHaveLength(0);
+    expect(mockParseURL).not.toHaveBeenCalled();
+  });
+});

@@ -17,6 +17,11 @@ const SEVERITY = {
   'Critical Issue': 'outage',
   'Systems Affected': 'degraded',
 };
+// ICE also posts real incidents under "Informational Message" (e.g. the
+// Encompass HUD service outage), next to routine notices such as new PPE
+// programs. These platforms are read like the others, but only feed items that
+// survive the filters below count, and the label alone never raises an incident.
+const INFORMATIONAL_LABEL = 'Informational Message';
 const MAX_FEEDS = 10;
 const DETAIL_CHARS = 280;
 const RECENT_MS = 72 * 60 * 60 * 1000;
@@ -82,12 +87,18 @@ async function fetchICE() {
       for (const p of seg.platforms || []) {
         const label = p.systemStatus?.severity?.label;
         const severity = label && SEVERITY[label];
-        if (severity) flagged.push({ uniqueId: p.uniqueId, name: p.name, severity, label });
+        if (severity) {
+          flagged.push({ uniqueId: p.uniqueId, name: p.name, severity, label });
+        } else if (label === INFORMATIONAL_LABEL) {
+          flagged.push({ uniqueId: p.uniqueId, name: p.name, severity: 'degraded', label, informational: true });
+        }
       }
     }
 
     // A failed feed still reports the platform as affected, so an RSS error
     // cannot hide a live issue.
+    // Real severities first, so informational platforms never crowd them out.
+    flagged.sort((a, b) => Number(Boolean(a.informational)) - Number(Boolean(b.informational)));
     const feeds = await Promise.allSettled(
       flagged.slice(0, MAX_FEEDS).map((p) => fetchPlatformIncidents(p))
     );
@@ -97,7 +108,7 @@ async function fetchICE() {
       const p = flagged[i];
       if (res.status === 'fulfilled' && res.value.length > 0) {
         incidents.push(...res.value);
-      } else {
+      } else if (!p.informational) {
         incidents.push({
           id: `${p.uniqueId}|${p.label}`,
           title: `${p.name}: ${p.label}`,
