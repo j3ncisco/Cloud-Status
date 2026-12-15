@@ -643,6 +643,7 @@ header h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
 .sources-table td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
 .sources-table tbody tr:last-child td { border-bottom: none; }
 .sources-table .src-provider { font-weight: 700; white-space: nowrap; }
+.sources-table .src-note { font-weight: 400; white-space: normal; font-size: 0.8em; color: var(--text-muted); margin-top: 2px; }
 .sources-table a { color: var(--text-primary); }
 .sources-table .src-feeds { color: var(--text-muted); }
 .sources-table .src-feeds a { color: var(--text-muted); }

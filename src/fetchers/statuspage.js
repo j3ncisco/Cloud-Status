@@ -1,7 +1,7 @@
 'use strict';
 
 // Generic Atlassian Statuspage fetcher (public JSON API at /api/v2/summary.json).
-// Used for Snapdocs and Blend. Returns the raw summary; normalisation happens in
+// Used for Snapdocs, Blend and Xactus (credit bureaus). Returns the raw summary; normalisation happens in
 // src/normaliser.
 
 const TIMEOUT_MS = 12000;
@@ -40,6 +40,7 @@ async function fetchStatuspage(baseUrl) {
             starts: m.scheduled_for || null,
             ends: m.scheduled_until || null,
             url: m.shortlink || null,
+            components: (m.components || []).map((c) => c.name),
           })),
       },
       fetchedAt: Date.now(),

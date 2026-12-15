@@ -1,6 +1,8 @@
 // Where each provider's status comes from: the official public status page
 // (for people) and the feed the dashboard reads (see src/fetchers/). Keep
-// the feed URLs in step with the fetchers when either changes.
+// the feed URLs in step with the fetchers when either changes. A provider
+// without an official page of its own carries a short note saying whose page
+// stands in for it.
 
 import { el, clear } from './ui.js';
 
@@ -48,6 +50,25 @@ export const SOURCES = {
       'https://www.ice.com/api/notifications/public/status-center/rss/<platform>',
     ],
   },
+  // The bureaus have no public status pages; Xactus reports its connection to each.
+  equifax: {
+    name: 'Equifax (via Xactus)',
+    page: 'https://status.xactus.com/',
+    feeds: ['https://status.xactus.com/api/v2/summary.json'],
+    note: 'No public status page. Shows Xactus\u2019s connection to this bureau.',
+  },
+  experian: {
+    name: 'Experian (via Xactus)',
+    page: 'https://status.xactus.com/',
+    feeds: ['https://status.xactus.com/api/v2/summary.json'],
+    note: 'No public status page. Shows Xactus\u2019s connection to this bureau.',
+  },
+  transunion: {
+    name: 'TransUnion (via Xactus)',
+    page: 'https://status.xactus.com/',
+    feeds: ['https://status.xactus.com/api/v2/summary.json'],
+    note: 'No public status page. Shows Xactus\u2019s connection to this bureau.',
+  },
 };
 
 /** A link to the provider's official status page, opening in a new tab. */
@@ -79,7 +100,8 @@ export function render() {
       el('th', { scope: 'col' }, 'Official status page'),
       el('th', { scope: 'col' }, 'Dashboard reads'))),
     el('tbody', {}, ...Object.entries(SOURCES).map(([, s]) => el('tr', {},
-      el('td', { class: 'src-provider' }, s.name),
+      el('td', { class: 'src-provider' }, s.name,
+        s.note ? el('div', { class: 'src-note' }, s.note) : null),
       el('td', { 'data-label': 'Status page' },
         el('a', { href: s.page, target: '_blank', rel: 'noopener' }, s.page.replace(/^https:\/\//, '').replace(/\/$/, ''), ' ↗')),
       feedCell(s.feeds),

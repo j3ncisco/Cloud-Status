@@ -314,6 +314,48 @@ function normaliseStatuspage(id, name) {
   };
 }
 
+// ── Credit bureaus (via Xactus) ──────────────────────────────────────────────
+// Equifax, Experian and TransUnion have no public status pages. Xactus's
+// Statuspage has a "Credit - <Bureau>" component for its connection to each,
+// so a bureau's health is that component plus any Xactus incident or
+// maintenance tagged with it or naming the bureau.
+
+function normaliseBureau(id, name, bureau) {
+  const key = bureau.toLowerCase();
+  const mentions = (text) => String(text || '').toLowerCase().includes(key);
+  const tagged = (names) => (names || []).some(mentions);
+
+  return (fetched) => {
+    if (!fetched.raw) return buildProvider(id, name, 'unknown', [], [], fetched.fetchedAt);
+
+    const { components, incidents, maintenances } = fetched.raw;
+    const component = components.find((c) => /^credit\b/i.test(c.name) && mentions(c.name));
+    // Missing component: Xactus changed its page, so don't claim "operational".
+    if (!component) return buildProvider(id, name, 'unknown', [], [], fetched.fetchedAt);
+
+    const activeIncidents = incidents
+      .filter((i) => tagged(i.components) || mentions(i.name))
+      .map((i) => ({
+        id: String(i.id),
+        title: i.name,
+        status: STATUSPAGE_IMPACT[i.impact] || 'degraded',
+        affectedRegions: (i.components || []).filter(mentions),
+        startedAt: i.created ? new Date(i.created).getTime() : null,
+        url: i.url || null,
+      }));
+
+    const componentStatus = STATUSPAGE_COMPONENT[component.status] || 'operational';
+    const overall = worstOf([componentStatus, ...activeIncidents.map((i) => i.status)]);
+
+    return {
+      ...buildProvider(id, name, overall, [], activeIncidents, fetched.fetchedAt),
+      maintenance: maintenances
+        .filter((m) => tagged(m.components) || mentions(m.name))
+        .map((m) => ({ id: String(m.id), title: m.name, starts: m.starts, ends: m.ends, url: m.url })),
+    };
+  };
+}
+
 // ── Cotality (CoreLogic) ─────────────────────────────────────────────────────
 
 const COTALITY_URL = 'https://platformstatus.corelogic.com/';
@@ -402,6 +444,9 @@ const NORMALISERS = [
   { id: 'cotality',   fn: normaliseCotality },
   { id: 'blend',      fn: normaliseStatuspage('blend', 'Blend') },
   { id: 'ice',        fn: normaliseICE },
+  { id: 'equifax',    fn: normaliseBureau('equifax', 'Equifax (via Xactus)', 'Equifax') },
+  { id: 'experian',   fn: normaliseBureau('experian', 'Experian (via Xactus)', 'Experian') },
+  { id: 'transunion', fn: normaliseBureau('transunion', 'TransUnion (via Xactus)', 'TransUnion') },
 ];
 
 function normalise(rawResults) {
