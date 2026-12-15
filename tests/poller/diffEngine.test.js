@@ -2,8 +2,8 @@
 
 const { computeDiff, seedFromDB, reset } = require('../../src/poller/diffEngine');
 
-function makeProvider(id, incidents) {
-  return { id, activeIncidents: incidents };
+function makeProvider(id, incidents, status = 'degraded') {
+  return { id, status, activeIncidents: incidents };
 }
 
 function makeIncident(id, status = 'degraded', title = 'Test incident') {
@@ -79,5 +79,33 @@ describe('seedFromDB', () => {
     const providers = [makeProvider('aws', [makeIncident('inc-1', 'degraded')])];
     const events = computeDiff(providers);
     expect(events).toHaveLength(0);
+  });
+});
+
+describe('a provider whose feed failed (unknown)', () => {
+  const failed = (id) => makeProvider(id, [], 'unknown');
+
+  test('keeps its open incidents instead of resolving them', () => {
+    computeDiff([makeProvider('snapdocs', [makeIncident('s1')]), makeProvider('aws', [makeIncident('a1')])]);
+    const events = computeDiff([failed('snapdocs'), makeProvider('aws', [])]);
+    expect(events).toEqual([expect.objectContaining({ type: 'RESOLVED', provider: 'aws', incidentId: 'a1' })]);
+  });
+
+  test('does not re-announce them as new when the feed comes back', () => {
+    computeDiff([makeProvider('snapdocs', [makeIncident('s1')])]);
+    computeDiff([failed('snapdocs')]);
+    expect(computeDiff([makeProvider('snapdocs', [makeIncident('s1')])])).toEqual([]);
+  });
+
+  test('resolves them normally once the feed works and they are gone', () => {
+    computeDiff([makeProvider('snapdocs', [makeIncident('s1')])]);
+    computeDiff([failed('snapdocs')]);
+    const events = computeDiff([makeProvider('snapdocs', [], 'operational')]);
+    expect(events).toEqual([expect.objectContaining({ type: 'RESOLVED', incidentId: 's1' })]);
+  });
+
+  test('works for incidents loaded from the database on a fresh start', () => {
+    seedFromDB([{ provider: 'snapdocs', incident_id: 's1', title: 'T', status: 'degraded', affected_regions: [], url: null }]);
+    expect(computeDiff([failed('snapdocs')])).toEqual([]);
   });
 });

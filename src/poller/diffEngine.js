@@ -11,7 +11,17 @@ function computeDiff(providers) {
   const currentMap = new Map();
   const events = [];
 
+  // A provider whose feed failed this check is "unknown" and reports no
+  // incidents. That says nothing about its open incidents, so keep them as
+  // they were instead of marking them resolved (and re-announcing them as new
+  // on the next good check).
+  const unknown = new Set(providers.filter((p) => p.status === 'unknown').map((p) => p.id));
+  for (const [key, prev] of previousMap) {
+    if (unknown.has(prev.provider)) currentMap.set(key, prev);
+  }
+
   for (const provider of providers) {
+    if (unknown.has(provider.id)) continue;
     for (const incident of provider.activeIncidents) {
       const key = `${provider.id}:${incident.id}`;
       const entry = {
