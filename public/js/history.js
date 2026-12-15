@@ -1,9 +1,9 @@
 // Resolved Incidents: a collapsed section of past incidents, newest
 // resolution first, with provider/status filters and 10 per page.
 
-import { el, clear, showToast } from './ui.js';
+import { el, clear, showToast, formatTime } from './ui.js';
 import { fetchHistory } from './api.js';
-import { renderIncident } from './incidentItem.js';
+import { renderIncidentTable } from './incidentItem.js';
 
 const PAGE_SIZE = 10;
 
@@ -51,14 +51,21 @@ async function fetchPage(page) {
     const filtered = Object.keys(currentParams).length > 0;
     if (count) count.textContent = `(${data.total}${filtered ? ' matching' : ''})`;
 
+    const updated = document.getElementById('resolved-updated');
+    if (updated) {
+      updated.textContent = data.lastCheckedAt ? `Last updated ${formatTime(data.lastCheckedAt)}. ` : '';
+    }
+
     const list = document.getElementById('resolved-list');
     clear(list);
     if (data.incidents.length === 0) {
-      list.appendChild(el('li', { class: 'maint-empty' },
+      list.appendChild(el('p', { class: 'maint-empty' },
         filtered ? 'No resolved incidents match these filters.' : 'No resolved incidents yet.'));
-    }
-    for (const inc of data.incidents) {
-      list.appendChild(renderIncident({ ...inc, providerName: providerNames()[inc.provider] }));
+    } else {
+      const names = providerNames();
+      list.appendChild(renderIncidentTable(
+        data.incidents.map((inc) => ({ ...inc, providerName: names[inc.provider] }))
+      ));
     }
     renderPager();
   } catch (err) {

@@ -3,7 +3,7 @@
 // database. Hidden incidents are listed too, greyed out, with Unhide.
 
 import { el, clear } from './ui.js';
-import { renderIncident } from './incidentItem.js';
+import { renderIncidentTable } from './incidentItem.js';
 
 const startOf = (i) => Number(i.startedAt) || 0;
 
@@ -33,8 +33,8 @@ export function render(data) {
 
   clear(list);
   if (rows.length === 0) {
-    list.appendChild(el('li', { class: 'maint-empty' }, 'No active incidents. 🎉'));
+    list.appendChild(el('p', { class: 'maint-empty' }, 'No active incidents. 🎉'));
     return;
   }
-  for (const inc of rows) list.appendChild(renderIncident(inc));
+  list.appendChild(renderIncidentTable(rows, { actions: true }));
 }

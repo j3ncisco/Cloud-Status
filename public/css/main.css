@@ -511,3 +511,109 @@ header h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
 .settings-hint { font-size: 0.78rem; color: var(--text-muted); margin: 6px 0 0; }
 /* Let the hidden attribute win over display rules such as .settings-form. */
 [hidden] { display: none !important; }
+
+
+/* ── Incident tables (Current + Resolved) ─────────────────────────────────── */
+.incident-table-wrap { overflow-x: auto; }
+/* Row bars: orange/red while current, green (the ✅ shade) once resolved. */
+:root { --current-degraded: #f97316; --resolved-green: #3fb950; }
+.incident-table { min-width: 760px; }
+.incident-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.84rem;
+}
+.incident-table th {
+  text-align: left;
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  background: var(--bg-secondary);
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.incident-table th:first-child { border-top-left-radius: var(--radius-sm); }
+.incident-table th:last-child  { border-top-right-radius: var(--radius-sm); }
+.incident-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.incident-table tbody tr:last-child td { border-bottom: none; }
+.incident-table tbody tr:hover td { background: var(--bg-secondary); }
+
+/* Fixed widths so Current and Resolved line up column for column. */
+.incident-table col.w-provider { width: 230px; }
+.incident-table col.w-time     { width: 150px; }
+.incident-table col.w-duration { width: 95px; }
+.incident-table col.w-actions  { width: 90px; }
+.incident-table td { overflow-wrap: anywhere; }
+
+/* Provider: the prominent column, with a severity-coloured bar. */
+.incident-table .col-provider { border-left: 4px solid var(--text-muted); }
+.incident-row.sev-degraded .col-provider { border-left-color: var(--current-degraded); }
+.incident-row.sev-outage   .col-provider { border-left-color: var(--outage); }
+.incident-row.is-resolved  .col-provider { border-left-color: var(--resolved-green); }
+.provider-name { font-weight: 700; font-size: 0.9rem; color: var(--text-primary); }
+
+.incident-title-line a { color: var(--text-primary); text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 3px; }
+.incident-title-line a:hover { text-decoration-color: currentColor; }
+.incident-services { font-size: 0.72rem; color: var(--text-muted); margin-top: 3px; }
+
+.col-time, .col-duration, .col-actions { white-space: nowrap; }
+.col-time { color: var(--text-muted); font-size: 0.8rem; }
+.col-duration { font-variant-numeric: tabular-nums; font-weight: 600; }
+.col-actions { text-align: right; }
+.ongoing {
+  font-size: 0.72rem; font-weight: 700; color: var(--outage);
+  text-transform: uppercase; letter-spacing: 0.05em;
+}
+
+/* Hidden (current only): greyed out, title struck through. */
+.incident-row.is-hidden td { background: var(--bg-secondary); }
+.incident-row.is-hidden .col-provider { border-left-color: var(--unknown); }
+.incident-row.is-hidden .provider-name,
+.incident-row.is-hidden .incident-title-line a,
+.incident-row.is-hidden .incident-title-line span:not(.badge-hidden) { color: var(--text-muted); }
+.incident-row.is-hidden .incident-title-line a,
+.incident-row.is-hidden .incident-title-line span:not(.badge-hidden) { text-decoration: line-through; }
+
+.table-note { font-size: 0.72rem; color: var(--text-muted); margin-top: 8px; }
+
+/* Narrow screens: each row becomes a card, cells labelled from the header. */
+@media (max-width: 760px) {
+  .incident-table, .incident-table tbody, .incident-table tr, .incident-table td { display: block; width: auto; }
+  .incident-table { border: none; background: none; min-width: 0; }
+  .incident-table colgroup { display: none; }
+  .incident-table thead { display: none; }
+  .incident-table tr {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--text-muted);
+    border-radius: var(--radius-sm);
+    margin-bottom: 8px;
+    padding: 8px 0;
+  }
+  .incident-row.sev-degraded { border-left-color: var(--current-degraded); }
+  .incident-row.sev-outage   { border-left-color: var(--outage); }
+  .incident-row.is-resolved  { border-left-color: var(--resolved-green); }
+  .incident-row.is-hidden    { border-left-color: var(--unknown); }
+  .incident-table td { border: none; padding: 3px 12px; white-space: normal; min-width: 0; }
+  .incident-table .col-provider { border-left: none; }
+  .incident-table td.col-time, .incident-table td.col-duration {
+    display: flex; justify-content: space-between; gap: 12px;
+  }
+  .incident-table td.col-time::before, .incident-table td.col-duration::before {
+    content: attr(data-label);
+    font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted);
+  }
+  .incident-table td.col-actions { text-align: left; padding-top: 6px; }
+}

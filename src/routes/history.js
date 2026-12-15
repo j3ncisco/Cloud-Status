@@ -41,8 +41,19 @@ router.get('/', async (req, res) => {
       ),
     ]);
 
+    // When the poller last wrote to the database, for the "Last updated" note.
+    // Never fails the request: the note just omits the time.
+    let lastCheckedAt = null;
+    try {
+      const { rows: lastRows } = await db.query('SELECT MAX(fetched_at) AS last FROM snapshots');
+      lastCheckedAt = lastRows[0]?.last ? Number(lastRows[0].last) : null;
+    } catch (err) {
+      console.warn('[routes/history] Could not read last check time:', err.message);
+    }
+
     res.json({
       total: parseInt(countRows[0].total, 10),
+      lastCheckedAt,
       page,
       limit,
       incidents: incidents.map((row) => ({

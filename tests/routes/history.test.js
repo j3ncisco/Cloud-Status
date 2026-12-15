@@ -144,3 +144,30 @@ describe('GET /api/history: resolved and active split', () => {
     expect(res.body.incidents[1].hiddenAt).toBe(1740001500000);
   });
 });
+
+describe('GET /api/history: lastCheckedAt', () => {
+  beforeEach(() => db.query.mockReset());
+
+  test('reports when the daily check last saved a snapshot', async () => {
+    db.query
+      .mockResolvedValueOnce({ rows: [{ total: '0' }] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ last: '1797295940517' }] });
+
+    const res = await request(app).get('/api/history?state=resolved');
+    expect(res.status).toBe(200);
+    expect(res.body.lastCheckedAt).toBe(1797295940517);
+    expect(db.query.mock.calls[2][0]).toMatch(/MAX\(fetched_at\).*FROM snapshots/);
+  });
+
+  test('is null, and the request still succeeds, when that lookup fails', async () => {
+    db.query
+      .mockResolvedValueOnce({ rows: [{ total: '0' }] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockRejectedValueOnce(new Error('boom'));
+
+    const res = await request(app).get('/api/history?state=resolved');
+    expect(res.status).toBe(200);
+    expect(res.body.lastCheckedAt).toBeNull();
+  });
+});

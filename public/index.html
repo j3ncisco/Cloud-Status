@@ -27,7 +27,7 @@
 <!-- Current incidents: live, from the same data as the provider cards -->
 <section id="current" aria-label="Current incidents">
   <h2>Current Incidents <span id="current-count" class="maint-count"></span></h2>
-  <ul id="current-list" class="history-list"></ul>
+  <div id="current-list" class="incident-table-wrap"></div>
 </section>
 
 <!-- Resolved incidents: collapsed by default, 10 per page -->
@@ -37,9 +37,9 @@
     <div class="history-filters">
     <select id="resolved-provider" aria-label="Filter by provider">
       <option value="">All providers</option>
-      <option value="aws">AWS</option>
+      <option value="aws">Amazon Web Services</option>
       <option value="gcp">Google Cloud</option>
-      <option value="azure">Azure</option>
+      <option value="azure">Microsoft Azure</option>
       <option value="cloudflare">Cloudflare</option>
       <option value="snapdocs">Snapdocs</option>
       <option value="cotality">Cotality (CoreLogic)</option>
@@ -53,7 +53,8 @@
       <option value="operational">Operational</option>
     </select>
     </div>
-    <ul id="resolved-list" class="history-list"></ul>
+    <div id="resolved-list" class="incident-table-wrap"></div>
+    <p class="table-note"><span id="resolved-updated"></span>Start and resolved times are when the daily status check first and last saw each incident, so they can be up to a day off. Durations are approximate.</p>
     <nav id="resolved-pager" class="pager" aria-label="Resolved incident pages"></nav>
   </div>
 </details>
