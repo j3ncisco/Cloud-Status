@@ -1,5 +1,6 @@
 // Resolved Incidents: a collapsed section of past incidents, newest
-// resolution first, with provider/status filters and 10 per page.
+// resolution first, with a provider filter and 10 per page. Severity is still
+// stored and the API still accepts ?status=, but the page no longer offers it.
 
 import { el, clear, showToast, formatTime } from './ui.js';
 import { fetchHistory } from './api.js';
@@ -92,17 +93,14 @@ export function load(params = {}) {
 
 export function init() {
   const providerSel = document.getElementById('resolved-provider');
-  const statusSel   = document.getElementById('resolved-status');
 
   function getFilters() {
     const params = {};
     if (providerSel.value) params.provider = providerSel.value;
-    if (statusSel.value)   params.status   = statusSel.value;
     return params;
   }
 
   providerSel?.addEventListener('change', () => load(getFilters()));
-  statusSel?.addEventListener('change',   () => load(getFilters()));
 
   load();
 }
