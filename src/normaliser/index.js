@@ -502,12 +502,17 @@ function normalise(rawResults) {
   // Each provider is isolated: a malformed payload from one provider marks
   // only that provider "unknown" instead of failing the whole poll.
   const providers = NORMALISERS.map(({ id, fn }) => {
+    let provider;
     try {
-      return fn(rawResults[id] || { raw: null });
+      provider = fn(rawResults[id] || { raw: null });
     } catch (err) {
       console.error(`[normaliser] ${id} failed:`, err.message);
-      return fn({ raw: null });
+      provider = fn({ raw: null });
     }
+    // Say why a provider is unknown (e.g. a timeout), without stack traces.
+    const error = rawResults[id]?.error;
+    if (provider.status === 'unknown' && error) provider.error = String(error).slice(0, 200);
+    return provider;
   });
 
   return {

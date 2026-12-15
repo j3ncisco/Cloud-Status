@@ -29,3 +29,15 @@ describe('overall health with unknown providers', () => {
     expect(overallOf([provider('a', 'operational', 1)]).unknownCount).toBe(0);
   });
 });
+
+describe('unknown provider reason', () => {
+  const { normalise } = require('../../src/normaliser');
+  test('an unknown provider carries a short error reason', () => {
+    const r = normalise({ snapdocs: { raw: null, error: 'The operation was aborted due to timeout' } });
+    expect(r.providers.find((p) => p.id === 'snapdocs')).toMatchObject({ status: 'unknown', error: 'The operation was aborted due to timeout' });
+  });
+  test('a working provider has no error field', () => {
+    const r = normalise({ snapdocs: { raw: { indicator: 'none', components: [], incidents: [], maintenances: [] } } });
+    expect(r.providers.find((p) => p.id === 'snapdocs').error).toBeUndefined();
+  });
+});
