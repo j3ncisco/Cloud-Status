@@ -62,12 +62,17 @@ export function sceneHTML(pct) {
   return '<div class="fine-scene ' + (fine ? 'fine' : 'notfine') + '" role="img" aria-label="' + label + '">' + overlay + '</div>';
 }
 
-// "This is fine" header button, next to Light/Dark. aria-pressed shows
-// whether the dog is on (highlighted orange in the CSS).
+// Header button next to Light/Dark. Like that button, the label names the
+// view a click switches to: "This is fine" while the emoji shows, "Emoji"
+// while the dog shows. aria-pressed tells screen readers the dog is on.
 export function initToggle() {
   const btn = document.getElementById('this-is-fine-toggle');
   if (!btn) return;
-  const show = () => btn.setAttribute('aria-pressed', String(isEnabled()));
+  const show = () => {
+    const on = isEnabled();
+    btn.textContent = on ? 'Emoji' : 'This is fine';
+    btn.setAttribute('aria-pressed', String(on));
+  };
   show();
   btn.addEventListener('click', () => {
     localStorage.setItem(KEY, isEnabled() ? 'off' : 'on');
