@@ -5,6 +5,7 @@
 
 import { el, clear, formatTime, pillClass, showToast } from './ui.js';
 import { hideIncident } from './api.js';
+import { statusPageLink } from './sources.js';
 
 async function onHide(providerId, inc, button) {
   button.disabled = true;
@@ -37,7 +38,7 @@ export function render(provider) {
 
   const header = el('div', { class: 'card-header' },
     el('span', { class: 'card-emoji' }, emoji),
-    el('span', { class: 'card-title' }, name),
+    el('span', { class: 'card-title' }, statusPageLink(id, name)),
     el('span', { class: pillClass(status) }, status),
   );
 

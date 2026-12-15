@@ -10,6 +10,7 @@ import * as settings    from './settings.js';
 import * as push        from './push.js';
 import * as countdown   from './countdown.js';
 import * as thisIsFine  from './thisIsFine.js';
+import * as sources     from './sources.js';
 import { fetchStatus }  from './api.js';
 import { showToast }    from './ui.js';
 
@@ -42,6 +43,7 @@ async function boot() {
   await push.registerSW();
   await refresh();
   history.init();
+  sources.render();
   countdown.start(POLL_INTERVAL, refresh);
 }
 

@@ -617,3 +617,42 @@ header h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
   }
   .incident-table td.col-actions { text-align: left; padding-top: 6px; }
 }
+
+
+/* ── Links to official status pages ───────────────────────────────────────── */
+.source-link { color: inherit; text-decoration: none; }
+.source-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.source-link .ext { font-size: 0.75em; color: var(--text-muted); }
+.source-link:hover .ext { color: inherit; }
+
+.sources-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.84rem;
+}
+.sources-table th {
+  text-align: left;
+  font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--text-muted); background: var(--bg-secondary);
+  padding: 8px 12px; border-bottom: 1px solid var(--border);
+}
+.sources-table td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.sources-table tbody tr:last-child td { border-bottom: none; }
+.sources-table .src-provider { font-weight: 700; white-space: nowrap; }
+.sources-table a { color: var(--text-primary); }
+.sources-table .src-feeds { color: var(--text-muted); }
+.sources-table .src-feeds a { color: var(--text-muted); }
+.sources-table code { font-size: 0.74rem; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .sources-table, .sources-table tbody, .sources-table tr, .sources-table td { display: block; }
+  .sources-table thead { display: none; }
+  .sources-table tr { border-bottom: 1px solid var(--border); padding: 6px 0; }
+  .sources-table td { border: none; padding: 2px 12px; }
+}
+
+/* Maintenance is no longer last: keep it close to Sources. */
+#maintenance { margin-bottom: 8px; }
