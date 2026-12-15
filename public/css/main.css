@@ -224,12 +224,15 @@ header h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
 }
 
 /* ── History Section ───────────────────────────────────────────────────────── */
-#history {
+#current {
   max-width: none;
-  margin: 16px auto 40px;
+  margin: 16px auto 24px;
   padding: 0 24px;
 }
-#history h2 { font-size: 1rem; font-weight: 600; margin-bottom: 12px; }
+#current h2 { font-size: 1rem; font-weight: 600; margin-bottom: 12px; }
+#current .maint-count { font-weight: 400; }
+/* Resolved Incidents sits right above Scheduled Maintenance; keep them close. */
+#resolved { margin-bottom: 8px; }
 
 .history-filters {
   display: flex;
@@ -465,7 +468,7 @@ header h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
 /* ── Responsive ────────────────────────────────────────────────────────────── */
 @media (max-width: 640px) {
   header { padding: 12px 16px; }
-  #banner, #providers, #history { padding: 0 12px; }
+  #banner, #providers, #current { padding: 0 12px; }
   #banner { padding-top: 16px; }
   .banner-card { padding: 16px; gap: 14px; }
   .banner-emoji { font-size: 2.2rem; }

@@ -5,6 +5,7 @@ import * as banner      from './banner.js';
 import * as providerCard from './providerCard.js';
 import * as maintenance from './maintenance.js';
 import * as history     from './history.js';
+import * as currentIncidents from './currentIncidents.js';
 import * as settings    from './settings.js';
 import * as push        from './push.js';
 import * as countdown   from './countdown.js';
@@ -19,13 +20,14 @@ async function refresh() {
     const data = await fetchStatus();
     banner.render(data);
     providerCard.renderAll(data.providers);
+    currentIncidents.render(data);
     maintenance.render(data.providers);
   } catch (err) {
     showToast('Could not fetch status: ' + err.message, 'error');
   }
 }
 
-// After an incident is hidden/unhidden, refresh both health scores and history.
+// After an incident is hidden/unhidden, refresh health, current and resolved lists.
 document.addEventListener('incidents-changed', () => {
   refresh();
   history.reload();

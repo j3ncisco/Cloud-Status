@@ -7,12 +7,19 @@ const router = express.Router();
 
 const { PROVIDER_IDS: VALID_PROVIDERS } = require('../normaliser');
 const VALID_STATUSES  = ['operational', 'degraded', 'outage', 'unknown'];
+// state=resolved: incidents with a resolved date, newest resolution first.
+// state=active: still-open incidents. Omitted: everything, newest start first.
+const STATES = {
+  resolved: { where: 'resolved_at IS NOT NULL', order: 'resolved_at DESC' },
+  active:   { where: 'resolved_at IS NULL',     order: 'started_at DESC NULLS LAST' },
+};
 
 router.get('/', async (req, res) => {
   const page     = Math.max(1, parseInt(req.query.page  || '1',  10));
   const limit    = Math.min(100, Math.max(1, parseInt(req.query.limit || '50', 10)));
   const provider = VALID_PROVIDERS.includes(req.query.provider) ? req.query.provider : null;
   const status   = VALID_STATUSES.includes(req.query.status)   ? req.query.status   : null;
+  const state    = Object.hasOwn(STATES, req.query.state || '') ? STATES[req.query.state] : null;
   const offset   = (page - 1) * limit;
 
   const conditions = [];
@@ -20,6 +27,8 @@ router.get('/', async (req, res) => {
 
   if (provider) { params.push(provider); conditions.push(`provider = $${params.length}`); }
   if (status)   { params.push(status);   conditions.push(`status   = $${params.length}`); }
+  if (state)    conditions.push(state.where);
+  const orderBy = state ? state.order : 'started_at DESC NULLS LAST';
 
   const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
@@ -27,7 +36,7 @@ router.get('/', async (req, res) => {
     const [{ rows: countRows }, { rows: incidents }] = await Promise.all([
       db.query(`SELECT COUNT(*) AS total FROM incidents ${where}`, params),
       db.query(
-        `SELECT * FROM incidents ${where} ORDER BY started_at DESC NULLS LAST LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+        `SELECT * FROM incidents ${where} ORDER BY ${orderBy}, id DESC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
         [...params, limit, offset]
       ),
     ]);
@@ -47,7 +56,8 @@ router.get('/', async (req, res) => {
         resolvedAt: row.resolved_at,
         lastUpdatedAt: row.last_updated_at,
         url: row.url,
-        hiddenAt: row.hidden_at ? Number(row.hidden_at) : null,
+        // Hiding only affects open incidents, so a resolved one is never shown as hidden.
+        hiddenAt: row.hidden_at && !row.resolved_at ? Number(row.hidden_at) : null,
       })),
     });
   } catch (err) {

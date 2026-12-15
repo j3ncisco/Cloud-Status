@@ -16,7 +16,7 @@ export function render(data) {
 
   const hidden = data?.hiddenCount || 0;
   const sub = hidden > 0
-    ? `Excludes ${hidden} hidden incident${hidden === 1 ? '' : 's'} — unhide them in Incident History`
+    ? `Excludes ${hidden} hidden incident${hidden === 1 ? '' : 's'} — unhide them in Current Incidents`
     : 'Across all monitored providers';
 
   let visual;

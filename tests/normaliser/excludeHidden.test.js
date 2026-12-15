@@ -61,4 +61,15 @@ describe('excludeHidden', () => {
     excludeHidden(RESULT, new Map([[incidentKey('cloudflare', 'a'), 1]]));
     expect(JSON.stringify(RESULT)).toBe(snapshot);
   });
+
+  test('lists the hidden active incidents with their provider and hide time', () => {
+    const r = excludeHidden(RESULT, new Map([[incidentKey('cloudflare', 'a'), 999]]));
+    expect(r.hiddenIncidents).toEqual([
+      expect.objectContaining({ id: 'a', provider: 'cloudflare', providerName: 'cloudflare', hiddenAt: 999 }),
+    ]);
+  });
+
+  test('hiddenIncidents is empty when nothing is hidden', () => {
+    expect(excludeHidden(RESULT).hiddenIncidents).toEqual([]);
+  });
 });

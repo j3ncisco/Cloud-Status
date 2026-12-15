@@ -1,61 +1,30 @@
-// Incident history list with provider/status filters and 10-per-page pagination.
+// Resolved Incidents: a collapsed section of past incidents, newest
+// resolution first, with provider/status filters and 10 per page.
 
-import { el, clear, formatTime, showToast } from './ui.js';
-import { fetchHistory, unhideIncident } from './api.js';
+import { el, clear, showToast } from './ui.js';
+import { fetchHistory } from './api.js';
+import { renderIncident } from './incidentItem.js';
 
 const PAGE_SIZE = 10;
-const STATUS_EMOJI = { operational: '😊', degraded: '😐', outage: '😟', unknown: '❓' };
 
 let currentPage = 1;
 let currentParams = {};
 let totalPages = 1;
+let names = null;
 
-async function onUnhide(incident, button) {
-  button.disabled = true;
-  try {
-    await unhideIncident(incident.provider, String(incident.incidentId));
-    showToast('Incident unhidden — included in Overall Cloud Health again.', 'success');
-    document.dispatchEvent(new CustomEvent('incidents-changed'));
-  } catch (err) {
-    button.disabled = false;
-    showToast('Could not unhide incident: ' + err.message, 'error');
+// Provider display names, taken from the filter's options so both lists match.
+function providerNames() {
+  if (!names) {
+    names = {};
+    for (const opt of document.querySelectorAll('#resolved-provider option')) {
+      if (opt.value) names[opt.value] = opt.textContent.trim();
+    }
   }
-}
-
-function renderItem(incident) {
-  const emoji = STATUS_EMOJI[incident.status] || '❓';
-  const hidden = !!incident.hiddenAt;
-
-  let unhideBtn = null;
-  if (hidden) {
-    unhideBtn = el('button', { class: 'incident-action', type: 'button' }, 'Unhide');
-    unhideBtn.addEventListener('click', () => onUnhide(incident, unhideBtn));
-  }
-
-  return el('li', { class: `history-item ${incident.status}${hidden ? ' is-hidden' : ''}` },
-    el('span', { class: 'history-emoji' }, emoji),
-    el('div', { class: 'history-body' },
-      el('div', { class: 'history-title' },
-        hidden ? el('span', { class: 'badge-hidden' }, 'Hidden') : null,
-        el('span', { class: 'history-title-text' },
-          incident.url
-            ? el('a', { href: incident.url, target: '_blank', rel: 'noopener' }, incident.title)
-            : incident.title
-        ),
-      ),
-      el('div', { class: 'history-meta' },
-        `${incident.provider.toUpperCase()} · ${incident.status}`,
-        incident.startedAt   ? ` · Started ${formatTime(Number(incident.startedAt))}`   : '',
-        incident.resolvedAt  ? ` · Resolved ${formatTime(Number(incident.resolvedAt))}` : ' · Ongoing',
-        hidden ? ` · Hidden ${formatTime(incident.hiddenAt)}` : '',
-      ),
-    ),
-    unhideBtn,
-  );
+  return names;
 }
 
 function renderPager() {
-  const pager = document.getElementById('history-pager');
+  const pager = document.getElementById('resolved-pager');
   if (!pager) return;
   clear(pager);
   if (totalPages <= 1) return;
@@ -74,31 +43,36 @@ function renderPager() {
 
 async function fetchPage(page) {
   try {
-    const data = await fetchHistory({ page, limit: PAGE_SIZE, ...currentParams });
+    const data = await fetchHistory({ state: 'resolved', page, limit: PAGE_SIZE, ...currentParams });
     currentPage = page;
     totalPages = Math.max(1, Math.ceil(data.total / PAGE_SIZE));
 
-    const list = document.getElementById('history-list');
+    const count = document.getElementById('resolved-count');
+    const filtered = Object.keys(currentParams).length > 0;
+    if (count) count.textContent = `(${data.total}${filtered ? ' matching' : ''})`;
+
+    const list = document.getElementById('resolved-list');
     clear(list);
     if (data.incidents.length === 0) {
-      list.appendChild(el('li', { class: 'maint-empty' }, 'No incidents match these filters.'));
+      list.appendChild(el('li', { class: 'maint-empty' },
+        filtered ? 'No resolved incidents match these filters.' : 'No resolved incidents yet.'));
     }
     for (const inc of data.incidents) {
-      list.appendChild(renderItem(inc));
+      list.appendChild(renderIncident({ ...inc, providerName: providerNames()[inc.provider] }));
     }
     renderPager();
   } catch (err) {
-    showToast('Failed to load history: ' + err.message, 'error');
+    showToast('Failed to load resolved incidents: ' + err.message, 'error');
   }
 }
 
 function goToPage(page) {
   if (page < 1 || page > totalPages) return;
   fetchPage(page);
-  document.getElementById('history')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.getElementById('resolved')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-/** Reload the current page with the current filters (e.g. after hiding an incident). */
+/** Reload the current page with the current filters. */
 export function reload() {
   return fetchPage(currentPage);
 }
@@ -110,8 +84,8 @@ export function load(params = {}) {
 }
 
 export function init() {
-  const providerSel = document.getElementById('history-provider');
-  const statusSel   = document.getElementById('history-status');
+  const providerSel = document.getElementById('resolved-provider');
+  const statusSel   = document.getElementById('resolved-status');
 
   function getFilters() {
     const params = {};

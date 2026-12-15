@@ -24,11 +24,18 @@
 <!-- Provider cards -->
 <section id="providers" aria-label="Provider status"></section>
 
-<!-- Incident history -->
-<section id="history" aria-label="Incident history">
-  <h2>Incident History</h2>
-  <div class="history-filters">
-    <select id="history-provider" aria-label="Filter by provider">
+<!-- Current incidents: live, from the same data as the provider cards -->
+<section id="current" aria-label="Current incidents">
+  <h2>Current Incidents <span id="current-count" class="maint-count"></span></h2>
+  <ul id="current-list" class="history-list"></ul>
+</section>
+
+<!-- Resolved incidents: collapsed by default, 10 per page -->
+<details id="resolved" class="maintenance" aria-label="Resolved incidents">
+  <summary>✅ Resolved Incidents <span id="resolved-count" class="maint-count"></span></summary>
+  <div>
+    <div class="history-filters">
+    <select id="resolved-provider" aria-label="Filter by provider">
       <option value="">All providers</option>
       <option value="aws">AWS</option>
       <option value="gcp">Google Cloud</option>
@@ -39,18 +46,19 @@
       <option value="blend">Blend</option>
       <option value="ice">ICE Mortgage Technology</option>
     </select>
-    <select id="history-status" aria-label="Filter by status">
+    <select id="resolved-status" aria-label="Filter by status">
       <option value="">All statuses</option>
       <option value="outage">Outage</option>
       <option value="degraded">Degraded</option>
       <option value="operational">Operational</option>
     </select>
+    </div>
+    <ul id="resolved-list" class="history-list"></ul>
+    <nav id="resolved-pager" class="pager" aria-label="Resolved incident pages"></nav>
   </div>
-  <ul id="history-list" class="history-list"></ul>
-  <nav id="history-pager" class="pager" aria-label="History pages"></nav>
-</section>
+</details>
 
-<!-- Scheduled maintenance: below history, collapsed by default -->
+<!-- Scheduled maintenance: below resolved incidents, collapsed by default -->
 <details id="maintenance" class="maintenance" aria-label="Scheduled maintenance">
   <summary>🔧 Scheduled Maintenance <span id="maintenance-count" class="maint-count"></span></summary>
   <div id="maintenance-body"></div>

@@ -86,3 +86,61 @@ describe('GET /api/history', () => {
     expect(res.body.limit).toBe(10);
   });
 });
+
+describe('GET /api/history: resolved and active split', () => {
+  const sqlOf = (n) => db.query.mock.calls[n][0];
+
+  beforeEach(() => db.query.mockReset());
+
+  test('state=resolved lists only resolved incidents, newest resolution first', async () => {
+    db.query
+      .mockResolvedValueOnce({ rows: [{ total: '1' }] })
+      .mockResolvedValueOnce({ rows: [{ ...MOCK_INCIDENT, resolved_at: 1740002000000 }] });
+
+    const res = await request(app).get('/api/history?state=resolved');
+    expect(res.status).toBe(200);
+    expect(sqlOf(0)).toMatch(/WHERE resolved_at IS NOT NULL/);
+    expect(sqlOf(1)).toMatch(/WHERE resolved_at IS NOT NULL ORDER BY resolved_at DESC/);
+  });
+
+  test('state=active lists only open incidents', async () => {
+    db.query
+      .mockResolvedValueOnce({ rows: [{ total: '0' }] })
+      .mockResolvedValueOnce({ rows: [] });
+
+    await request(app).get('/api/history?state=active');
+    expect(sqlOf(1)).toMatch(/WHERE resolved_at IS NULL ORDER BY started_at DESC/);
+  });
+
+  test('state combines with provider and status filters', async () => {
+    db.query
+      .mockResolvedValueOnce({ rows: [{ total: '0' }] })
+      .mockResolvedValueOnce({ rows: [] });
+
+    await request(app).get('/api/history?state=resolved&provider=ice&status=outage');
+    expect(sqlOf(1)).toMatch(/WHERE provider = \$1 AND status\s+= \$2 AND resolved_at IS NOT NULL/);
+    expect(db.query.mock.calls[1][1].slice(0, 2)).toEqual(['ice', 'outage']);
+  });
+
+  test('ignores an unknown state value', async () => {
+    db.query
+      .mockResolvedValueOnce({ rows: [{ total: '0' }] })
+      .mockResolvedValueOnce({ rows: [] });
+
+    await request(app).get('/api/history?state=__proto__');
+    expect(sqlOf(1)).not.toMatch(/resolved_at IS/);
+  });
+
+  test('a resolved incident is never reported as hidden', async () => {
+    db.query
+      .mockResolvedValueOnce({ rows: [{ total: '2' }] })
+      .mockResolvedValueOnce({ rows: [
+        { ...MOCK_INCIDENT, id: 1, resolved_at: 1740002000000, hidden_at: 1740001500000 },
+        { ...MOCK_INCIDENT, id: 2, resolved_at: null, hidden_at: 1740001500000 },
+      ] });
+
+    const res = await request(app).get('/api/history');
+    expect(res.body.incidents[0].hiddenAt).toBeNull();
+    expect(res.body.incidents[1].hiddenAt).toBe(1740001500000);
+  });
+});

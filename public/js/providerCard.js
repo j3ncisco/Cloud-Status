@@ -10,7 +10,7 @@ async function onHide(providerId, inc, button) {
   button.disabled = true;
   try {
     await hideIncident(providerId, String(inc.id));
-    showToast('Incident hidden. You can unhide it in Incident History.', 'success');
+    showToast('Incident hidden. You can unhide it in Current Incidents.', 'success');
     document.dispatchEvent(new CustomEvent('incidents-changed'));
   } catch (err) {
     button.disabled = false;

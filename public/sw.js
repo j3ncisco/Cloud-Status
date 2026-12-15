@@ -1,6 +1,8 @@
 // Service Worker — handles push events and offline caching.
 
-const CACHE_NAME = 'cloud-status-v1';
+// Bump the version whenever the caching rules change: activate() deletes
+// every other cache, so browsers drop stale copies.
+const CACHE_NAME = 'cloud-status-v2';
 const PRECACHE = ['/', '/css/main.css'];
 
 self.addEventListener('install', (e) => {
@@ -19,11 +21,22 @@ self.addEventListener('activate', (e) => {
   self.clients.claim();
 });
 
+// Network first, so a deploy shows up on the next load; the cached copy is
+// only an offline fallback. (Cache-first kept serving the first index.html
+// ever fetched, which breaks once the scripts change.)
 self.addEventListener('fetch', (e) => {
-  // Only cache GET requests for same-origin static assets
-  if (e.request.method !== 'GET' || e.request.url.includes('/api/')) return;
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
   e.respondWith(
-    caches.match(e.request).then((cached) => cached || fetch(e.request))
+    fetch(e.request)
+      .then((res) => {
+        if (res.ok && PRECACHE.includes(url.pathname)) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(e.request))
   );
 });
 

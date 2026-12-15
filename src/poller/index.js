@@ -63,7 +63,8 @@ async function persistEvents(normalised, events) {
          status=EXCLUDED.status,
          affected_regions=EXCLUDED.affected_regions,
          resolved_at=EXCLUDED.resolved_at,
-         last_updated_at=EXCLUDED.last_updated_at`,
+         last_updated_at=EXCLUDED.last_updated_at,
+         hidden_at=CASE WHEN EXCLUDED.resolved_at IS NULL THEN incidents.hidden_at END`,
       [
         event.provider,
         event.incidentId,
@@ -77,6 +78,17 @@ async function persistEvents(normalised, events) {
       ]
     ).catch((e) => console.error('[poller] Incident upsert error:', e.message));
   }
+
+  await clearResolvedHidden();
+}
+
+// Hiding only matters while an incident is open (it is left out of Overall
+// Cloud Health). Once resolved, drop the flag. Also tidies rows that resolved
+// before this rule existed.
+async function clearResolvedHidden() {
+  await db.query(
+    'UPDATE incidents SET hidden_at = NULL WHERE resolved_at IS NOT NULL AND hidden_at IS NOT NULL'
+  ).catch((e) => console.error('[poller] Clear resolved hidden error:', e.message));
 }
 
 // Seed the diff engine from open incidents in the DB so a fresh process

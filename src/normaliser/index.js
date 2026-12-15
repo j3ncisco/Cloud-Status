@@ -440,12 +440,21 @@ function incidentKey(provider, incidentId) {
  */
 function excludeHidden(result, hidden = new Map()) {
   let hiddenCount = 0;
+  // The hidden active incidents themselves, so the dashboard can list them
+  // (greyed out, with Unhide) under Current Incidents.
+  const hiddenIncidents = [];
 
   const providers = result.providers.map((p) => {
     const visible = p.activeIncidents.filter((inc) => !hidden.has(incidentKey(p.id, inc.id)));
     const removed = p.activeIncidents.length - visible.length;
     if (removed === 0) return p;
     hiddenCount += removed;
+    for (const inc of p.activeIncidents) {
+      const hiddenAt = hidden.get(incidentKey(p.id, inc.id));
+      if (hiddenAt !== undefined) {
+        hiddenIncidents.push({ ...inc, provider: p.id, providerName: p.name, hiddenAt });
+      }
+    }
 
     const status = p.status === 'unknown'
       ? 'unknown'
@@ -463,6 +472,7 @@ function excludeHidden(result, hidden = new Map()) {
   return {
     overall: computeOverall(providers),
     hiddenCount,
+    hiddenIncidents,
     providers,
     polledAt: result.polledAt,
   };
