@@ -17,8 +17,19 @@ const STATUS_CLASS = {
   error: 'outage',
 };
 
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", apos: "'", nbsp: ' ' };
+
+// Group headings carry an inline <script> and icon markup, and some names have
+// a "?" tooltip, so drop those whole before removing tags, then decode the
+// common entities.
 function stripTags(html) {
-  return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  return html
+    .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<span class="tooltip[^"]*"[^>]*>[\s\S]*?<\/span>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&(amp|lt|gt|quot|#39|apos|nbsp);/g, (_, e) => ENTITIES[e])
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 async function fetchCotality() {
@@ -33,13 +44,13 @@ async function fetchCotality() {
     const overall = html.match(/class="overall-status (\w+)"/);
     if (!overall || !(overall[1] in STATUS_CLASS)) throw new Error('Unexpected page layout');
 
-    // Each component: <h3>…Name…</h3> … <h4 class="status-title <state>">
+    // Each component: <h3>…Name…</h3> … <h4 class="status-title <state>">Label</h4>
     const components = [];
-    const componentRe = /<h3>([\s\S]*?)<\/h3>[\s\S]*?<h4 class="status-title (\w+)">/g;
+    const componentRe = /<h3>([\s\S]*?)<\/h3>[\s\S]*?<h4 class="status-title (\w+)">([\s\S]*?)<\/h4>/g;
     let m;
     while ((m = componentRe.exec(html)) !== null) {
       const name = stripTags(m[1]);
-      if (name) components.push({ name, status: STATUS_CLASS[m[2]] || 'unknown' });
+      if (name) components.push({ name, status: STATUS_CLASS[m[2]] || 'unknown', label: stripTags(m[3]) });
     }
 
     // Scheduled maintenance notices
@@ -59,3 +70,5 @@ async function fetchCotality() {
 }
 
 module.exports = fetchCotality;
+module.exports.PAGE_URL = PAGE_URL;
+module.exports.stripTags = stripTags;

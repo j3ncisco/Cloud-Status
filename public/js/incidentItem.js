@@ -48,7 +48,9 @@ function renderRow(incident, { actions }) {
   const started = toMs(incident.startedAt);
   const resolved = toMs(incident.resolvedAt);
   const duration = started ? (resolved || Date.now()) - started : null;
-  const services = (incident.affectedRegions || []).filter(Boolean);
+  // Skip services the title already names, e.g. "Mercury Network: Degraded performance".
+  const titleText = String(incident.title || '');
+  const services = (incident.affectedRegions || []).filter((s) => s && !titleText.includes(s));
 
   const title = incident.url
     ? el('a', { href: incident.url, target: '_blank', rel: 'noopener' }, incident.title)

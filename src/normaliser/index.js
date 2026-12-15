@@ -316,6 +316,8 @@ function normaliseStatuspage(id, name) {
 
 // ── Cotality (CoreLogic) ─────────────────────────────────────────────────────
 
+const COTALITY_URL = 'https://platformstatus.corelogic.com/';
+
 function normaliseCotality(fetched) {
   if (!fetched.raw) return buildProvider('cotality', 'Cotality (CoreLogic)', 'unknown', [], [], fetched.fetchedAt);
 
@@ -324,11 +326,12 @@ function normaliseCotality(fetched) {
 
   const activeIncidents = issues.map((c) => ({
     id: c.name,
-    title: `${c.name}: ${c.status}`,
+    // Use the page's own wording, e.g. "Mercury Network: Degraded performance".
+    title: `${c.name}: ${c.label || (c.status === 'outage' ? 'Outage' : 'Degraded performance')}`,
     status: c.status,
     affectedRegions: [c.name],
     startedAt: null,
-    url: null,
+    url: COTALITY_URL,
   }));
 
   const headline = overall === 'maintenance' ? 'operational' : overall;
