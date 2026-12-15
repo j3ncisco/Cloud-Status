@@ -62,12 +62,16 @@ export function sceneHTML(pct) {
   return '<div class="fine-scene ' + (fine ? 'fine' : 'notfine') + '" role="img" aria-label="' + label + '">' + overlay + '</div>';
 }
 
+// "This is fine" header button, next to Light/Dark. aria-pressed shows
+// whether the dog is on (highlighted orange in the CSS).
 export function initToggle() {
-  const box = document.getElementById('this-is-fine-toggle');
-  if (!box) return;
-  box.checked = isEnabled();
-  box.addEventListener('change', () => {
-    localStorage.setItem(KEY, box.checked ? 'on' : 'off');
+  const btn = document.getElementById('this-is-fine-toggle');
+  if (!btn) return;
+  const show = () => btn.setAttribute('aria-pressed', String(isEnabled()));
+  show();
+  btn.addEventListener('click', () => {
+    localStorage.setItem(KEY, isEnabled() ? 'off' : 'on');
+    show();
     document.dispatchEvent(new CustomEvent('this-is-fine-changed'));
   });
 }
