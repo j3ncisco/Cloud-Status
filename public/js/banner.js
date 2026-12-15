@@ -9,19 +9,22 @@ export function render(data) {
   clear(container);
 
   const overall = data?.overall;
-  const score  = overall ? Math.round(overall.score * 100) : 0;
+  // Unknown providers are left out of the score; null means nothing is known.
+  const score  = overall && overall.score != null ? Math.round(overall.score * 100) : null;
   const status = overall?.status || 'unknown';
   const label  = overall?.label  || 'Unknown';
   const emoji  = overall?.emoji  || '❓';
 
   const hidden = data?.hiddenCount || 0;
-  const sub = hidden > 0
-    ? `Excludes ${hidden} hidden incident${hidden === 1 ? '' : 's'} — unhide them in Current Incidents`
-    : 'Across all monitored providers';
+  const unknown = overall?.unknownCount || 0;
+  const notes = [];
+  if (unknown > 0) notes.push(`${unknown} provider${unknown === 1 ? '' : 's'} with unknown status not counted`);
+  if (hidden > 0) notes.push(`Excludes ${hidden} hidden incident${hidden === 1 ? '' : 's'} — unhide them in Current Incidents`);
+  const sub = notes.length ? notes.join(' · ') : 'Across all monitored providers';
 
   let visual;
-  let headline = `${label} — ${score}%`;
-  if (isEnabled()) {
+  let headline = score == null ? label : `${label} — ${score}%`;
+  if (isEnabled() && score != null) {
     const wrap = document.createElement('div');
     wrap.innerHTML = sceneHTML(score);
     visual = wrap.firstElementChild;

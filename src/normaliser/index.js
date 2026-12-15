@@ -265,12 +265,19 @@ function buildProvider(id, name, status, regions, activeIncidents, fetchedAt = D
 
 // ── Overall health banner ─────────────────────────────────────────────────────
 
+// A provider whose status is unknown (its feed failed or changed) is neutral:
+// it is left out of both the score and the overall status, and counted in
+// unknownCount so the banner can say so. With nothing known, the score is null.
 function computeOverall(providers) {
-  const scores = providers.map((p) => p.score);
-  const score = scores.reduce((a, b) => a + b, 0) / scores.length;
-  const status = worstOf(providers.map((p) => p.status));
+  const known = providers.filter((p) => p.status !== 'unknown');
+  const unknownCount = providers.length - known.length;
+  if (known.length === 0) {
+    return { score: null, status: 'unknown', label: 'Unknown', emoji: STATUS_EMOJI.unknown, unknownCount };
+  }
+  const score = known.reduce((sum, p) => sum + p.score, 0) / known.length;
+  const status = worstOf(known.map((p) => p.status));
   const label = status.charAt(0).toUpperCase() + status.slice(1);
-  return { score: Math.round(score * 100) / 100, status, label, emoji: STATUS_EMOJI[status] || '❓' };
+  return { score: Math.round(score * 100) / 100, status, label, emoji: STATUS_EMOJI[status] || '❓', unknownCount };
 }
 
 // ── Main export ───────────────────────────────────────────────────────────────

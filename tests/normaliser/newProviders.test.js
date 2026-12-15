@@ -23,7 +23,9 @@ describe('new providers', () => {
     const r = normalise(fixture());
     expect(byId(r, 'snapdocs').status).toBe('operational');
     expect(byId(r, 'ice').status).toBe('operational');
-    expect(r.overall.status).toBe('unknown'); // AWS/GCP/Azure/Cloudflare unknown in this fixture
+    // AWS/GCP/Azure/Cloudflare and others are unknown in this fixture and don't count.
+    expect(r.overall).toMatchObject({ status: 'operational', score: 1 });
+    expect(r.overall.unknownCount).toBeGreaterThan(0);
   });
 
   test('Statuspage incident impact maps to degraded or outage', () => {
