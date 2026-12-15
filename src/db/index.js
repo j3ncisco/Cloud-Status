@@ -2,10 +2,11 @@
 
 const { Pool } = require('pg');
 const config = require('../config');
+const { connectionString, sslOption } = require('./connection');
 
 const pool = new Pool({
-  connectionString: config.databaseUrl,
-  ssl: config.nodeEnv === 'production' ? { rejectUnauthorized: false } : false,
+  connectionString: connectionString(config.databaseUrl, config.nodeEnv),
+  ssl: sslOption(config.nodeEnv),
   max: 10,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 5000,
