@@ -21,7 +21,8 @@ export function isDown(pct) {
   return pct < FLOOR;
 }
 
-const XS = [20, 220, 50, 190, 80, 160, 110, 130, 30, 210, 60, 180];
+// Flame x positions across the 480-unit-wide fire scene (240px at half scale).
+const XS = [40, 440, 100, 380, 160, 320, 220, 260, 60, 420, 120, 360];
 const BASE = 316;
 
 function tongue(cx, height, w, phase, fill) {
@@ -57,7 +58,7 @@ export function sceneHTML(pct) {
     ? 'Operational: the dog sits calmly'
     : down ? 'All systems down: the room is on fire'
     : flameCount(pct) + ' flames around the dog';
-  const overlay = fine ? '' : '<svg viewBox="0 0 240 320" preserveAspectRatio="none">' + flames(pct) + '</svg>';
+  const overlay = fine ? '' : '<svg viewBox="0 0 480 320" preserveAspectRatio="none">' + flames(pct) + '</svg>';
   return '<div class="fine-scene ' + (fine ? 'fine' : 'notfine') + '" role="img" aria-label="' + label + '">' + overlay + '</div>';
 }
 
