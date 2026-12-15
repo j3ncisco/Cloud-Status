@@ -1,0 +1,45 @@
+# Runs the status check every hour.
+# Vercel's free Hobby plan only allows a once-a-day cron (kept in vercel.json
+# as a backup), so GitHub Actions calls the same endpoint hourly instead.
+# GitHub may start scheduled runs a few minutes late at busy times.
+#
+# Needs the repository secret CRON_SECRET, set to the same value as the
+# CRON_SECRET environment variable in Vercel.
+name: Hourly status check
+
+on:
+  schedule:
+    - cron: '0 * * * *'
+  workflow_dispatch: {}
+
+permissions: {}
+
+concurrency:
+  group: hourly-poll
+  cancel-in-progress: false
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call the status check
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          POLL_URL: https://cloud-status-gamma.vercel.app/api/cron/poll
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::The CRON_SECRET repository secret is not set."
+            exit 1
+          fi
+          for attempt in 1 2 3; do
+            status=$(curl -sS -o response.json -w '%{http_code}' --max-time 90 \
+              -H "Authorization: Bearer $CRON_SECRET" "$POLL_URL" || echo 000)
+            echo "Attempt $attempt: HTTP $status"
+            cat response.json 2>/dev/null; echo
+            [ "$status" = 200 ] && exit 0
+            [ "$status" = 401 ] && { echo "::error::CRON_SECRET does not match the one in Vercel."; exit 1; }
+            sleep 20
+          done
+          echo "::error::The status check failed after 3 attempts."
+          exit 1
