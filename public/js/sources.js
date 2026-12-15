@@ -56,24 +56,11 @@ export const SOURCES = {
       'https://www.ice.com/api/notifications/public/status-center/rss/<platform>',
     ],
   },
-  // The bureaus have no public status pages; Xactus reports its connection to each.
-  equifax: {
-    name: 'Equifax (via Xactus)',
+  xactus: {
+    name: 'Xactus (Credit)',
     page: 'https://status.xactus.com/',
     feeds: ['https://status.xactus.com/api/v2/summary.json'],
-    note: 'No public status page. Shows Xactus\u2019s connection to this bureau.',
-  },
-  experian: {
-    name: 'Experian (via Xactus)',
-    page: 'https://status.xactus.com/',
-    feeds: ['https://status.xactus.com/api/v2/summary.json'],
-    note: 'No public status page. Shows Xactus\u2019s connection to this bureau.',
-  },
-  transunion: {
-    name: 'TransUnion (via Xactus)',
-    page: 'https://status.xactus.com/',
-    feeds: ['https://status.xactus.com/api/v2/summary.json'],
-    note: 'No public status page. Shows Xactus\u2019s connection to this bureau.',
+    note: 'Credit services only, including its Equifax, Experian and TransUnion connections.',
   },
 };
 

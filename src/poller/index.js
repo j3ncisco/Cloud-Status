@@ -129,13 +129,24 @@ function getLastResult() {
 // cron runs rarely, so fetch on demand when the cached result is missing or
 // stale. Concurrent callers share one in-flight fetch. This path only
 // fetches + normalises; notifications and persistence stay in poll().
+//
+// A fresh check waits on the slowest provider (sometimes 10s+), so a result
+// that is past its TTL but under STALE_MAX_MS old is returned at once while a
+// refresh runs in the background. Vercel's waitUntil keeps the function alive
+// for that refresh; without it a paused refresh could time out on resume.
 const STATUS_TTL_MS = 60 * 1000;
+const STALE_MAX_MS = 10 * 60 * 1000;
 let inflight = null;
 
-async function getStatus() {
-  if (lastResult && Date.now() - lastResult.polledAt < STATUS_TTL_MS) {
-    return lastResult;
+function keepAlive(promise) {
+  try {
+    require('@vercel/functions').waitUntil(promise);
+  } catch {
+    // Not on Vercel or helper unavailable: the refresh simply runs in-process.
   }
+}
+
+function refresh() {
   if (!inflight) {
     inflight = fetchAll()
       .then((raw) => {
@@ -151,4 +162,14 @@ async function getStatus() {
   return inflight;
 }
 
-module.exports = { start, poll, seedOpenIncidents, getLastResult, getStatus, STATUS_TTL_MS };
+async function getStatus() {
+  const age = lastResult ? Date.now() - lastResult.polledAt : Infinity;
+  if (age < STATUS_TTL_MS) return lastResult;
+  if (age < STALE_MAX_MS) {
+    keepAlive(refresh());
+    return lastResult;
+  }
+  return refresh();
+}
+
+module.exports = { start, poll, seedOpenIncidents, getLastResult, getStatus, STATUS_TTL_MS, STALE_MAX_MS };

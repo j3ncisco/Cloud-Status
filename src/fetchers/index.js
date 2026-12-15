@@ -9,13 +9,6 @@ const fetchStatuspage = require('./statuspage');
 const fetchCotality = require('./cotality');
 const fetchICE = require('./ice');
 
-// The credit bureaus publish no public status pages. Xactus, a mortgage credit
-// reporting company, lists its connection to each bureau, so the three bureau
-// providers share one read of its Statuspage per poll.
-const SHARED = {
-  xactus: () => fetchStatuspage('https://status.xactus.com'),
-};
-
 const FETCHERS = [
   { id: 'aws', fn: fetchAWSStatus },
   { id: 'gcp', fn: fetchGCPStatus },
@@ -26,15 +19,11 @@ const FETCHERS = [
   { id: 'cotality', fn: fetchCotality },
   { id: 'blend', fn: () => fetchStatuspage('https://status.blend.com') },
   { id: 'ice', fn: fetchICE },
-  { id: 'equifax', shared: 'xactus' },
-  { id: 'experian', shared: 'xactus' },
-  { id: 'transunion', shared: 'xactus' },
+  { id: 'xactus', fn: () => fetchStatuspage('https://status.xactus.com') },
 ];
 
 async function fetchAll() {
-  const shared = {};
-  const run = (f) => (f.shared ? (shared[f.shared] ??= SHARED[f.shared]()) : f.fn());
-  const results = await Promise.allSettled(FETCHERS.map(run));
+  const results = await Promise.allSettled(FETCHERS.map(({ fn }) => fn()));
 
   const output = {};
   for (let i = 0; i < FETCHERS.length; i++) {

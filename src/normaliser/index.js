@@ -353,45 +353,49 @@ function normaliseM365(fetched) {
   return buildProvider('m365', 'Microsoft 365', status, [], activeIncidents, fetched.fetchedAt);
 }
 
-// ── Credit bureaus (via Xactus) ──────────────────────────────────────────────
-// Equifax, Experian and TransUnion have no public status pages. Xactus's
-// Statuspage has a "Credit - <Bureau>" component for its connection to each,
-// so a bureau's health is that component plus any Xactus incident or
-// maintenance tagged with it or naming the bureau.
+// ── Xactus (credit only) ─────────────────────────────────────────────────────
+// Xactus, a mortgage credit reporting company, groups its Statuspage
+// components into Credit, Income, Identity, Property and Platform & Access.
+// Only credit matters here: the Credit group's components (including each
+// bureau connection, e.g. "Credit - Experian"), plus incidents and
+// maintenance tagged with one of them or, when untagged, naming credit or a
+// bureau. Everything else on the page is ignored.
 
-function normaliseBureau(id, name, bureau) {
-  const key = bureau.toLowerCase();
-  const mentions = (text) => String(text || '').toLowerCase().includes(key);
-  const tagged = (names) => (names || []).some(mentions);
+const CREDIT_WORDS = /\b(credit|equifax|experian|trans\s?union)\b/i;
 
-  return (fetched) => {
-    if (!fetched.raw) return buildProvider(id, name, 'unknown', [], [], fetched.fetchedAt);
+function normaliseXactus(fetched) {
+  const name = 'Xactus (Credit)';
+  if (!fetched.raw) return buildProvider('xactus', name, 'unknown', [], [], fetched.fetchedAt);
 
-    const { components, incidents, maintenances } = fetched.raw;
-    const component = components.find((c) => /^credit\b/i.test(c.name) && mentions(c.name));
-    // Missing component: Xactus changed its page, so don't claim "operational".
-    if (!component) return buildProvider(id, name, 'unknown', [], [], fetched.fetchedAt);
+  const { components, incidents, maintenances } = fetched.raw;
+  const credit = components.filter((c) =>
+    (c.group ? /^credit$/i.test(c.group) : false) || /^credit\b/i.test(c.name));
+  // No credit components: Xactus changed its page, so don't claim "operational".
+  if (credit.length === 0) return buildProvider('xactus', name, 'unknown', [], [], fetched.fetchedAt);
 
-    const activeIncidents = incidents
-      .filter((i) => tagged(i.components) || mentions(i.name))
-      .map((i) => ({
-        id: String(i.id),
-        title: i.name,
-        status: STATUSPAGE_IMPACT[i.impact] || 'degraded',
-        affectedRegions: (i.components || []).filter(mentions),
-        startedAt: i.created ? new Date(i.created).getTime() : null,
-        url: i.url || null,
-      }));
+  const creditNames = new Set(credit.map((c) => c.name));
+  const isCredit = (item) => {
+    const tags = item.components || [];
+    return tags.length > 0 ? tags.some((t) => creditNames.has(t)) : CREDIT_WORDS.test(item.name || '');
+  };
 
-    const componentStatus = STATUSPAGE_COMPONENT[component.status] || 'operational';
-    const overall = worstOf([componentStatus, ...activeIncidents.map((i) => i.status)]);
+  const activeIncidents = incidents.filter(isCredit).map((i) => ({
+    id: String(i.id),
+    title: i.name,
+    status: STATUSPAGE_IMPACT[i.impact] || 'degraded',
+    affectedRegions: (i.components || []).filter((t) => creditNames.has(t)),
+    startedAt: i.created ? new Date(i.created).getTime() : null,
+    url: i.url || null,
+  }));
 
-    return {
-      ...buildProvider(id, name, overall, [], activeIncidents, fetched.fetchedAt),
-      maintenance: maintenances
-        .filter((m) => tagged(m.components) || mentions(m.name))
-        .map((m) => ({ id: String(m.id), title: m.name, starts: m.starts, ends: m.ends, url: m.url })),
-    };
+  const componentStatuses = credit.map((c) => STATUSPAGE_COMPONENT[c.status] || 'operational');
+  const status = worstOf([...componentStatuses, ...activeIncidents.map((i) => i.status)]);
+
+  return {
+    ...buildProvider('xactus', name, status, [], activeIncidents, fetched.fetchedAt),
+    maintenance: maintenances.filter(isCredit).map((m) => ({
+      id: String(m.id), title: m.name, starts: m.starts, ends: m.ends, url: m.url,
+    })),
   };
 }
 
@@ -484,9 +488,7 @@ const NORMALISERS = [
   { id: 'cotality',   fn: normaliseCotality },
   { id: 'blend',      fn: normaliseStatuspage('blend', 'Blend') },
   { id: 'ice',        fn: normaliseICE },
-  { id: 'equifax',    fn: normaliseBureau('equifax', 'Equifax (via Xactus)', 'Equifax') },
-  { id: 'experian',   fn: normaliseBureau('experian', 'Experian (via Xactus)', 'Experian') },
-  { id: 'transunion', fn: normaliseBureau('transunion', 'TransUnion (via Xactus)', 'TransUnion') },
+  { id: 'xactus',     fn: normaliseXactus },
 ];
 
 function normalise(rawResults) {

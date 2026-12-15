@@ -43,11 +43,11 @@ describe('normalise', () => {
     cloudflare: { raw: null, error: 'timeout', fetchedAt: Date.now() },
   };
 
-  test('returns all twelve providers even when all fetches fail', () => {
+  test('returns all ten providers even when all fetches fail', () => {
     const result = normalise(allErrorInput);
-    expect(result.providers).toHaveLength(12);
+    expect(result.providers).toHaveLength(10);
     expect(result.providers.map((p) => p.id).sort()).toEqual(
-      ['aws', 'azure', 'blend', 'cloudflare', 'cotality', 'equifax', 'experian', 'gcp', 'ice', 'm365', 'snapdocs', 'transunion']
+      ['aws', 'azure', 'blend', 'cloudflare', 'cotality', 'gcp', 'ice', 'm365', 'snapdocs', 'xactus']
     );
   });
 
