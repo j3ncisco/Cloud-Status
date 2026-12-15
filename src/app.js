@@ -13,6 +13,8 @@ const pushRouter     = require('./routes/push');
 const cronRouter     = require('./routes/cron');
 const healthRouter   = require('./routes/health');
 const incidentsRouter = require('./routes/incidents');
+const authRouter     = require('./routes/auth');
+const requireAdmin   = require('./middleware/requireAdmin');
 const { configureWebPush } = require('./config/vapid');
 
 // Configure here (not only in server.js) so serverless functions, which load
@@ -40,10 +42,12 @@ app.use(express.static(path.join(__dirname, '..', 'public')));
 
 app.use('/api/status',   statusRouter);
 app.use('/api/history',  historyRouter);
-app.use('/api/settings', settingsRouter);
+// Settings and incident hiding are admin-only; status and history stay public.
+app.use('/api/auth',     authRouter);
+app.use('/api/settings', requireAdmin, settingsRouter);
 app.use('/api/push',     pushRouter);
 app.use('/api/cron',     cronRouter);
-app.use('/api/incidents', incidentsRouter);
+app.use('/api/incidents', requireAdmin, incidentsRouter);
 app.use('/healthz',      healthRouter);
 
 // Catch-all: serve the SPA for any unmatched route

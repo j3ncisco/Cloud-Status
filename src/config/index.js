@@ -8,6 +8,7 @@ module.exports = {
   databaseUrl: process.env.DATABASE_URL || '',
   pollIntervalSeconds: parseInt(process.env.POLL_INTERVAL_SECONDS || '60', 10),
   cronSecret: process.env.CRON_SECRET || '',
+  adminToken: process.env.ADMIN_TOKEN || '',
   vapid: {
     publicKey: process.env.VAPID_PUBLIC_KEY || '',
     privateKey: process.env.VAPID_PRIVATE_KEY || '',

@@ -506,3 +506,5 @@ header h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
 .fine-scene svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .settings-toggle { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; cursor: pointer; }
 .settings-hint { font-size: 0.78rem; color: var(--text-muted); margin: 6px 0 0; }
+/* Let the hidden attribute win over display rules such as .settings-form. */
+[hidden] { display: none !important; }

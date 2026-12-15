@@ -3,6 +3,7 @@
 const express = require('express');
 const db = require('../db');
 const config = require('../config');
+const requireAdmin = require('../middleware/requireAdmin');
 
 const router = express.Router();
 
@@ -12,7 +13,8 @@ router.get('/vapid-public-key', (_req, res) => {
   res.json({ publicKey: key });
 });
 
-router.post('/subscribe', async (req, res) => {
+// The public key stays open (browsers need it); storing subscriptions is admin-only.
+router.post('/subscribe', requireAdmin, async (req, res) => {
   const { endpoint, keys } = req.body || {};
   if (!endpoint || !keys?.p256dh || !keys?.auth) {
     return res.status(400).json({ error: 'endpoint and keys (p256dh, auth) are required.' });
@@ -29,7 +31,7 @@ router.post('/subscribe', async (req, res) => {
   }
 });
 
-router.delete('/subscribe', async (req, res) => {
+router.delete('/subscribe', requireAdmin, async (req, res) => {
   const { endpoint } = req.body || {};
   if (!endpoint) return res.status(400).json({ error: 'endpoint required.' });
   await db.query('DELETE FROM push_subscriptions WHERE endpoint = $1', [endpoint]);

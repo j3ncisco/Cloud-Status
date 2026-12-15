@@ -75,6 +75,20 @@ async function initPushButton(btn) {
 
 // ── Open / close ──────────────────────────────────────────────────────────────
 
+// ── Admin sign-in ─────────────────────────────────────────────────────────────
+
+function renderAdminState() {
+  const signedIn = Boolean(api.getAdminToken());
+  document.getElementById('admin-form').hidden = signedIn;
+  document.getElementById('admin-signed-in').hidden = !signedIn;
+  return signedIn;
+}
+
+function signedOutList(listEl) {
+  clear(listEl);
+  listEl.appendChild(el('li', { class: 'settings-list-item' }, el('span', {}, 'Sign in to view.')));
+}
+
 export function init() {
   const overlay = document.getElementById('settings-overlay');
   const panel   = document.getElementById('settings-panel');
@@ -116,11 +130,44 @@ export function init() {
     }
   });
 
+  function loadLists() {
+    if (renderAdminState()) {
+      loadEmails(emailList);
+      loadWebhooks(webhookList);
+    } else {
+      signedOutList(emailList);
+      signedOutList(webhookList);
+    }
+  }
+
+  document.getElementById('admin-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = document.getElementById('admin-token');
+    const token = input.value.trim();
+    try {
+      if (!(await api.checkAdminToken(token))) {
+        showToast('That token was not accepted.', 'error');
+        return;
+      }
+      api.setAdminToken(token);
+      input.value = '';
+      showToast('Signed in.', 'success');
+      loadLists();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
+  document.getElementById('admin-signout')?.addEventListener('click', () => {
+    api.clearAdminToken();
+    showToast('Signed out.', 'info');
+    loadLists();
+  });
+
   function openPanel() {
     overlay.classList.add('open');
     panel.classList.add('open');
-    loadEmails(emailList);
-    loadWebhooks(webhookList);
+    loadLists();
     if (pushBtn) initPushButton(pushBtn);
   }
 
