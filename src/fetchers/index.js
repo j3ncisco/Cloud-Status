@@ -3,6 +3,7 @@
 const fetchAWSStatus = require('./aws');
 const fetchGCPStatus = require('./gcp');
 const fetchAzureStatus = require('./azure');
+const fetchM365 = require('./m365');
 const fetchCloudflareStatus = require('./cloudflare');
 const fetchStatuspage = require('./statuspage');
 const fetchCotality = require('./cotality');
@@ -19,6 +20,7 @@ const FETCHERS = [
   { id: 'aws', fn: fetchAWSStatus },
   { id: 'gcp', fn: fetchGCPStatus },
   { id: 'azure', fn: fetchAzureStatus },
+  { id: 'm365', fn: fetchM365 },
   { id: 'cloudflare', fn: fetchCloudflareStatus },
   { id: 'snapdocs', fn: () => fetchStatuspage('https://status.snapdocs.com') },
   { id: 'cotality', fn: fetchCotality },

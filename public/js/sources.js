@@ -22,6 +22,12 @@ export const SOURCES = {
     page: 'https://azure.status.microsoft/en-us/status/',
     feeds: ['https://status.azure.com/en-us/status/feed/'],
   },
+  m365: {
+    name: 'Microsoft 365',
+    page: 'https://status.cloud.microsoft/',
+    feeds: ['https://status.cloud.microsoft/api/posts/mac'],
+    note: 'Widespread incidents only. Your tenant\u2019s Service health is in the Microsoft 365 admin center.',
+  },
   cloudflare: {
     name: 'Cloudflare',
     page: 'https://www.cloudflarestatus.com/',

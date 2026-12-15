@@ -3,6 +3,7 @@
 jest.mock('../../src/fetchers/aws', () => jest.fn(async () => ({ raw: null })));
 jest.mock('../../src/fetchers/gcp', () => jest.fn(async () => ({ raw: null })));
 jest.mock('../../src/fetchers/azure', () => jest.fn(async () => ({ raw: null })));
+jest.mock('../../src/fetchers/m365', () => jest.fn(async () => ({ raw: null })));
 jest.mock('../../src/fetchers/cloudflare', () => jest.fn(async () => ({ raw: null })));
 jest.mock('../../src/fetchers/cotality', () => jest.fn(async () => ({ raw: null })));
 jest.mock('../../src/fetchers/ice', () => jest.fn(async () => ({ raw: null })));

@@ -314,6 +314,45 @@ function normaliseStatuspage(id, name) {
   };
 }
 
+// ── Microsoft 365 ────────────────────────────────────────────────────────────
+// One public post for business Microsoft 365. "Available" means no
+// widespread incident. The other values the page uses aren't documented, so
+// they are read like Graph's service health states; anything unrecognised
+// shows as degraded so an incident is never hidden.
+
+const M365_OK = new Set(['available', 'operational', 'servicerestored', 'falsepositive',
+  'postincidentreviewpublished', 'resolved']);
+const M365_OUTAGE = new Set(['serviceinterruption', 'unavailable', 'outage', 'down']);
+const M365_URL = 'https://status.cloud.microsoft/';
+
+function m365Status(value) {
+  const v = String(value || '').toLowerCase().replace(/[^a-z]/g, '');
+  if (M365_OK.has(v)) return 'operational';
+  if (M365_OUTAGE.has(v)) return 'outage';
+  return 'degraded';
+}
+
+function normaliseM365(fetched) {
+  if (!fetched.raw) return buildProvider('m365', 'Microsoft 365', 'unknown', [], [], fetched.fetchedAt);
+
+  const activeIncidents = fetched.raw.posts
+    .filter((p) => m365Status(p.status) !== 'operational')
+    .map((p) => {
+      const text = p.title || p.message || 'Microsoft 365 service issue';
+      return {
+        id: p.id || `m365-${p.authored || p.updated || 'post'}`,
+        title: text.length > 160 ? `${text.slice(0, 157)}…` : text,
+        status: m365Status(p.status),
+        affectedRegions: [],
+        startedAt: p.authored ? new Date(p.authored).getTime() : null,
+        url: M365_URL,
+      };
+    });
+
+  const status = worstOf(activeIncidents.map((i) => i.status));
+  return buildProvider('m365', 'Microsoft 365', status, [], activeIncidents, fetched.fetchedAt);
+}
+
 // ── Credit bureaus (via Xactus) ──────────────────────────────────────────────
 // Equifax, Experian and TransUnion have no public status pages. Xactus's
 // Statuspage has a "Credit - <Bureau>" component for its connection to each,
@@ -439,6 +478,7 @@ const NORMALISERS = [
   { id: 'aws',        fn: normaliseAWS },
   { id: 'gcp',        fn: normaliseGCP },
   { id: 'azure',      fn: normaliseAzure },
+  { id: 'm365',       fn: normaliseM365 },
   { id: 'cloudflare', fn: normaliseCloudflare },
   { id: 'snapdocs',   fn: normaliseStatuspage('snapdocs', 'Snapdocs') },
   { id: 'cotality',   fn: normaliseCotality },

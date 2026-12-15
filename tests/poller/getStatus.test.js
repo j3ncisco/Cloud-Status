@@ -25,7 +25,7 @@ describe('getStatus', () => {
   test('fetches on demand when cache is empty', async () => {
     const result = await poller.getStatus();
     expect(fetchAll).toHaveBeenCalledTimes(1);
-    expect(result.providers).toHaveLength(11);
+    expect(result.providers).toHaveLength(12);
     expect(poller.getLastResult()).toBe(result);
   });
 
