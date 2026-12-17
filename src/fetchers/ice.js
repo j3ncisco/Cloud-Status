@@ -27,6 +27,10 @@ const DETAIL_CHARS = 280;
 const RECENT_MS = 72 * 60 * 60 * 1000;
 const RESOLVED_RE = /\bresolved\b/i;
 const INFORMATIONAL_RE = /\bnew\b.*(\bprograms?\s+added\b|\bloan limits\b)/i;
+// Under an "Informational Message", an item only counts as an incident when
+// its title or text reads like one. Tips and how-to notes (e.g. "FHLB - How
+// To Get Cash Spec Pricing For Your Bank") are left out.
+const INCIDENT_RE = /\b(outages?|down|unavailable|degraded|disruptions?|interruptions?|intermittent(ly)?|errors?|fail(ure|ures|ing|ed)?|delay(s|ed)?|latency|slow(ness)?|investigating|impact(ed|ing)?|unable|not (working|loading|available|responding))\b/i;
 
 const rss = new Parser({ timeout: TIMEOUT_MS, headers: { 'User-Agent': USER_AGENT } });
 
@@ -49,7 +53,8 @@ async function getJson(url) {
 }
 
 // The feed is a history, so keep items that look live: not RESOLVED, not an
-// informational "new programs / loan limits" notice, and updated in the last 72h.
+// informational "new programs / loan limits" notice, updated in the last 72h,
+// and, on an Informational Message platform, worded like an incident.
 // These title rules are heuristics.
 async function fetchPlatformIncidents(platform) {
   const feed = await rss.parseURL(RSS_BASE + platform.uniqueId);
@@ -62,6 +67,7 @@ async function fetchPlatformIncidents(platform) {
       const lower = t.toLowerCase();
       if (!t || lower === name || lower === `${name} - systems affected`) return false;
       if (RESOLVED_RE.test(t) || INFORMATIONAL_RE.test(t)) return false;
+      if (platform.informational && !INCIDENT_RE.test(`${t} ${stripTags(item.contentSnippet || item.content)}`)) return false;
       const when = item.pubDate || item.isoDate;
       return when ? new Date(when).getTime() >= cutoff : false;
     })

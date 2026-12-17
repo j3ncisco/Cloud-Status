@@ -65,6 +65,32 @@ describe('fetchICE: Informational Message platforms', () => {
     expect(raw.incidents).toHaveLength(0);
   });
 
+  test('ignores how-to tips posted under an Informational Message', async () => {
+    mockSummary([platform('ice-product-and-pricing-engine', 'ICE Product and Pricing Engine', 'Informational Message')]);
+    mockFeeds({
+      'ice-product-and-pricing-engine': [
+        { title: 'ICE Product and Pricing Engine', pubDate: recent() },
+        {
+          title: 'ICE Product and Pricing Engine - FHLB - How To Get Cash Spec Pricing For Your Bank',
+          pubDate: recent(),
+          contentSnippet: 'To get Cash Spec Pricing, you must enable the settings in the Update Investor set-up screen.',
+        },
+      ],
+    });
+
+    const { raw } = await fetchICE();
+    expect(raw.incidents).toHaveLength(0);
+  });
+
+  test('still reports a Systems Affected item even when not worded like an incident', async () => {
+    mockSummary([platform('encompass', 'Encompass', 'Systems Affected')]);
+    mockFeeds({ encompass: [{ title: 'Encompass - Login notice', pubDate: recent() }] });
+
+    const { raw } = await fetchICE();
+    expect(raw.incidents).toHaveLength(1);
+    expect(raw.incidents[0].title).toBe('Encompass - Login notice');
+  });
+
   test('adds no placeholder incident when an informational feed is empty, old or fails', async () => {
     mockSummary([
       platform('a', 'A', 'Informational Message'),
