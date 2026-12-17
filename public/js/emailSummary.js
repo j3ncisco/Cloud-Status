@@ -1,0 +1,235 @@
+// "✉ Email" on a current incident: a dialog with the team's System Service
+// Interruption template, filled in from the incident, ready to copy.
+// Built in the browser from the incident's own fields: no AI, no outside
+// service, and nothing is saved on the server, so anyone can use it.
+
+import { el } from './ui.js';
+import { fetchHistory } from './api.js';
+
+const REPORTED_BY_KEY = 'rev-email-reported-by';
+const DEFAULT_REPORTED_BY = 'System Admin Team';
+const DEFAULT_ETA = 'No ETA provided';
+
+// The template's sections, in order. The key is the field in buildEmail().
+export const SECTIONS = [
+  ['summary', 'Summary'],
+  ['impact', 'Team member/member impact'],
+  ['start', 'Incident start'],
+  ['services', 'Services affected'],
+  ['eta', 'Expected resolution'],
+  ['reportedBy', 'Reported by'],
+  ['application', 'Application'],
+];
+
+const STATUS_PHRASE = { outage: 'an outage', degraded: 'degraded performance' };
+
+/** "December 16, 2026 5:45 PM", in the viewer's own time zone, no label. */
+export function formatStart(ms) {
+  if (!ms) return '';
+  return new Date(ms).toLocaleString('en-US', {
+    month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit',
+  }).replace(' at ', ' ');
+}
+
+// Some vendors title an incident "<Product>: <Status>", e.g. Cotality's
+// "Mercury Network: Partial outage". Split that into its two parts.
+function splitTitle(title) {
+  const m = /^([^:]{2,60}):\s*(.{2,60})$/.exec(String(title || '').trim());
+  return m ? { product: m[1].trim(), label: m[2].trim() } : null;
+}
+
+const withArticle = (phrase) => (/^[aeiou]/i.test(phrase) ? `an ${phrase}` : `a ${phrase}`);
+
+/**
+ * The email's subject and sections for one incident.
+ * incident: { providerName, title, status, affectedRegions, startedAt }
+ */
+export function buildEmail(incident, { startedAt, reportedBy } = {}) {
+  const vendor = incident.providerName || String(incident.provider || '').toUpperCase();
+  const split = splitTitle(incident.title);
+  const services = (incident.affectedRegions || []).filter(Boolean);
+
+  const application = split?.product
+    || (services.length === 1 ? services[0] : vendor);
+  const servicesText = services.length ? services.join(', ') : application;
+
+  let opening;
+  let subjectStatus;
+  if (split) {
+    const label = split.label.toLowerCase();
+    opening = `We are aware that ${vendor} is reporting ${withArticle(label)} affecting ${split.product}.`;
+    subjectStatus = label;
+  } else {
+    const affecting = services.length && services.length <= 3 ? ` affecting ${services.join(', ')}` : '';
+    opening = `We are aware that ${vendor} is reporting an issue${affecting}: ${incident.title}.`;
+    subjectStatus = STATUS_PHRASE[incident.status]?.replace(/^an? /, '') || 'service issue';
+  }
+
+  const summary = `${opening} The vendor has posted the issue on its status page and is working on it. `
+    + 'We will share updates as more information becomes available. '
+    + 'Thank you for your patience while the teams work to resolve this issue.';
+
+  return {
+    subject: `System Service Interruption: ${application} – ${subjectStatus}`,
+    fields: {
+      summary,
+      impact: '',
+      start: formatStart(startedAt ?? incident.startedAt),
+      services: servicesText,
+      eta: DEFAULT_ETA,
+      reportedBy: reportedBy || DEFAULT_REPORTED_BY,
+      application,
+    },
+  };
+}
+
+const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => (
+  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+));
+
+/** The body as plain text and as HTML with bold labels. */
+export function emailBody(fields) {
+  const text = SECTIONS.map(([k, label]) => `${label}: ${fields[k] || ''}`).join('\n');
+  const html = SECTIONS.map(([k, label]) =>
+    `<p style="margin:0 0 10px"><b>${escapeHtml(label)}:</b> ${escapeHtml(fields[k] || '')}</p>`
+  ).join('');
+  return { text, html: `<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt">${html}</div>` };
+}
+
+async function copyText(text, html) {
+  try {
+    if (html && window.ClipboardItem && navigator.clipboard?.write) {
+      await navigator.clipboard.write([new ClipboardItem({
+        'text/plain': new Blob([text], { type: 'text/plain' }),
+        'text/html': new Blob([html], { type: 'text/html' }),
+      })]);
+      return true;
+    }
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // Older browsers, or clipboard access refused: copy via a hidden field.
+    const area = el('textarea', { style: 'position:fixed;opacity:0' });
+    area.value = text;
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    return ok;
+  }
+}
+
+// Vendors such as Cotality give no start time. The database records when
+// the dashboard first saw the incident, so use that instead.
+async function firstSeen(incident) {
+  try {
+    const data = await fetchHistory({ provider: incident.provider, state: 'active', limit: 100 });
+    const row = (data.incidents || []).find((r) => String(r.incidentId) === String(incident.incidentId));
+    return row?.startedAt ? Number(row.startedAt) : null;
+  } catch {
+    return null;
+  }
+}
+
+function readReportedBy() {
+  try { return localStorage.getItem(REPORTED_BY_KEY) || ''; } catch { return ''; }
+}
+
+function saveReportedBy(value) {
+  try {
+    if (value && value !== DEFAULT_REPORTED_BY) localStorage.setItem(REPORTED_BY_KEY, value);
+    else localStorage.removeItem(REPORTED_BY_KEY);
+  } catch { /* private browsing: nothing to remember */ }
+}
+
+function field(key, label, value, { multiline = false, rows = 2, wide = false, placeholder = '', badge = null } = {}) {
+  const id = `email-${key}`;
+  const input = multiline
+    ? el('textarea', { id, class: 'email-input', rows: String(rows), placeholder })
+    : el('input', { id, class: 'email-input', type: 'text', placeholder });
+  input.value = value || '';
+  return el('div', { class: `email-field${wide ? ' wide' : ''}` },
+    el('label', { class: 'email-label', for: id }, label, badge),
+    input,
+  );
+}
+
+export async function openEmailDialog(incident) {
+  const startedAt = Number(incident.startedAt) || await firstSeen(incident);
+  const { subject, fields } = buildEmail(incident, { startedAt, reportedBy: readReportedBy() });
+
+  const impactBadge = el('span', { class: 'email-needs' }, 'needs your input');
+  const impactField = field('impact', '2 · Team member/member impact', '', {
+    multiline: true, wide: true, badge: impactBadge,
+    placeholder: 'e.g. Team members may be unable to place or check orders while this is ongoing.',
+  });
+
+  const closeBtn = el('button', { class: 'email-close', type: 'button', 'aria-label': 'Close' }, '✕');
+  const copySubjectBtn = el('button', { class: 'email-btn', type: 'button' }, 'Copy');
+  const copyBtn = el('button', { class: 'email-btn primary', type: 'button' }, 'Copy email');
+  // Page toasts sit behind an open dialog, so messages are shown in its footer.
+  const status = el('span', { class: 'email-status', role: 'status' });
+  const setStatus = (message, level) => { status.textContent = message; status.className = `email-status ${level}`; };
+
+  const dialog = el('dialog', { class: 'email-dialog', 'aria-labelledby': 'email-dialog-title' },
+    el('div', { class: 'email-head' },
+      el('div', {},
+        el('h3', { id: 'email-dialog-title' }, '✉ Service interruption email'),
+        el('div', { class: 'email-sub' }, `${incident.providerName || incident.provider} · ${incident.title}`),
+      ),
+      closeBtn,
+    ),
+    el('div', { class: 'email-body' },
+      el('div', { class: 'email-field wide' },
+        el('label', { class: 'email-label', for: 'email-subject' }, 'Subject'),
+        el('div', { class: 'email-subject-row' },
+          Object.assign(el('input', { id: 'email-subject', class: 'email-input', type: 'text' }), { value: subject }),
+          copySubjectBtn,
+        ),
+      ),
+      field('summary', '1 · Summary', fields.summary, { multiline: true, rows: 4, wide: true }),
+      impactField,
+      el('div', { class: 'email-grid' },
+        field('start', '3 · Incident start', fields.start, {
+          placeholder: 'e.g. December 16, 2026 5:23 PM',
+          // No start time from the vendor and none recorded yet: ask for one.
+          badge: fields.start ? null : el('span', { class: 'email-needs' }, 'needs your input'),
+        }),
+        field('services', '4 · Services affected', fields.services),
+        field('eta', '5 · Expected resolution', fields.eta),
+        field('reportedBy', '6 · Reported by', fields.reportedBy),
+        field('application', '7 · Application', fields.application),
+      ),
+    ),
+    el('div', { class: 'email-foot' }, status, copyBtn),
+  );
+
+  const value = (key) => dialog.querySelector(`#email-${key}`).value.trim();
+  const impactInput = dialog.querySelector('#email-impact');
+  const syncImpact = () => impactBadge.classList.toggle('done', Boolean(impactInput.value.trim()));
+  impactInput.addEventListener('input', syncImpact);
+
+  copySubjectBtn.addEventListener('click', async () => {
+    const ok = await copyText(value('subject'));
+    setStatus(ok ? '✓ Subject copied' : 'Could not copy — select the text and copy it instead.', ok ? 'success' : 'error');
+  });
+
+  copyBtn.addEventListener('click', async () => {
+    const current = Object.fromEntries(SECTIONS.map(([k]) => [k, value(k)]));
+    saveReportedBy(current.reportedBy);
+    const { text, html } = emailBody(current);
+    const ok = await copyText(text, html);
+    if (!ok) setStatus('Could not copy — select the text and copy it instead.', 'error');
+    else if (!current.impact) setStatus('✓ Email copied — Team member/member impact is blank', 'warn');
+    else setStatus('✓ Email copied', 'success');
+  });
+
+  closeBtn.addEventListener('click', () => dialog.close());
+  // A click on the dimmed backdrop (outside the dialog box) closes it.
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+  dialog.addEventListener('close', () => dialog.remove());
+
+  document.body.appendChild(dialog);
+  dialog.showModal();
+  impactInput.focus();
+}

@@ -578,7 +578,7 @@ header h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
 .incident-table col.w-provider { width: 230px; }
 .incident-table col.w-time     { width: 150px; }
 .incident-table col.w-duration { width: 95px; }
-.incident-table col.w-actions  { width: 90px; }
+.incident-table col.w-actions  { width: 170px; }
 .incident-table td { overflow-wrap: anywhere; }
 
 /* Provider: the prominent column, with a severity-coloured bar. */
@@ -681,3 +681,57 @@ header h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
 
 /* Maintenance is no longer last: keep it close to Sources. */
 #maintenance { margin-bottom: 8px; }
+
+/* ── Service interruption email dialog ───────────────────────────── */
+.incident-action.email-action { margin-right: 6px; }
+.email-dialog {
+  width: 680px; max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); margin: auto;
+  padding: 0; border: 1px solid var(--border); border-radius: 14px;
+  background: var(--bg-card); color: var(--text-primary);
+  box-shadow: 0 20px 60px rgba(0,0,0,.25); font-size: .9rem;
+}
+.email-dialog::backdrop { background: rgba(15,23,42,.45); }
+.email-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding: 18px 22px 12px; border-bottom: 1px solid var(--border);
+}
+.email-head h3 { font-family: var(--font-header); font-size: 1.1rem; margin: 0; }
+.email-sub { color: var(--text-muted); font-size: .8rem; margin-top: 2px; }
+.email-close { background: none; border: none; font-size: 1.1rem; color: var(--text-muted); cursor: pointer; padding: 2px 6px; }
+.email-body { padding: 16px 22px; display: grid; gap: 12px; }
+.email-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.email-label {
+  display: block; font-size: .7rem; font-weight: 600; text-transform: uppercase;
+  letter-spacing: .06em; color: var(--text-muted); margin-bottom: 4px;
+}
+.email-needs {
+  text-transform: none; letter-spacing: 0; color: #b45309; background: #fef3c7;
+  border-radius: 999px; padding: 1px 8px; margin-left: 6px;
+}
+.email-needs.done { display: none; }
+.email-input {
+  width: 100%; box-sizing: border-box; border: 1px solid var(--border); border-radius: 8px;
+  padding: 9px 11px; font: inherit; line-height: 1.45; background: var(--bg-secondary); color: inherit;
+}
+textarea.email-input { resize: vertical; }
+#email-impact { border-color: #f59e0b; }
+.email-subject-row { display: flex; gap: 8px; }
+.email-foot {
+  display: flex; justify-content: flex-end; align-items: center; gap: 12px;
+  padding: 12px 22px 18px; border-top: 1px solid var(--border);
+}
+.email-status { font-size: .8rem; font-weight: 600; }
+.email-status.success { color: #15803d; }
+.email-status.warn { color: #b45309; }
+.email-status.error { color: var(--outage); }
+.email-btn {
+  border: 1px solid var(--border); background: var(--bg-secondary); color: inherit;
+  padding: 8px 14px; border-radius: 999px; font: inherit; font-weight: 600; font-size: .82rem;
+  cursor: pointer; white-space: nowrap;
+}
+.email-btn:hover { background: var(--border); }
+.email-btn.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+.email-btn.primary:hover { background: #1d4ed8; }
+@media (max-width: 640px) {
+  .email-grid { grid-template-columns: 1fr; }
+}

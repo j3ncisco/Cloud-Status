@@ -1,12 +1,13 @@
 // Incident table shared by Current Incidents and Resolved Incidents.
 // Columns: Provider · Incident (link, affected services) · Started ·
-// Resolved · Duration, plus Actions (hide/unhide) for current ones.
+// Resolved · Duration, plus Actions (email, hide/unhide) for current ones.
 // The bar left of Provider shows the state: green once resolved; while
 // current, orange (degraded) or red (outage).
 // Below 760px wide each row becomes a stacked card (see main.css).
 
 import { el, formatTime, showToast } from './ui.js';
 import { hideIncident, unhideIncident } from './api.js';
+import { openEmailDialog } from './emailSummary.js';
 
 // Times arrive as milliseconds, sometimes as numeric strings from the database.
 const toMs = (v) => (v == null || v === '' ? null : Number(v) || null);
@@ -77,7 +78,10 @@ function renderRow(incident, { actions }) {
     const btn = el('button', { class: 'incident-action', type: 'button' }, hidden ? 'Unhide' : 'Hide');
     btn.title = hidden ? 'Count this incident in Overall Cloud Health again' : 'Doesn’t affect me: leave it out of Overall Cloud Health';
     btn.addEventListener('click', () => toggleHidden(incident, btn));
-    cells.push(cell('', 'col-actions', btn));
+    const email = el('button', { class: 'incident-action email-action', type: 'button' }, '✉ Email');
+    email.title = 'Write a service interruption email about this incident';
+    email.addEventListener('click', () => openEmailDialog(incident));
+    cells.push(cell('', 'col-actions', email, btn));
   }
 
   const state = resolved ? 'is-resolved' : `sev-${incident.status}`;
@@ -87,7 +91,7 @@ function renderRow(incident, { actions }) {
 /**
  * incidents: [{ provider, providerName?, incidentId, title, status, url,
  *               affectedRegions, startedAt, resolvedAt, hiddenAt }]
- * actions: show the Hide/Unhide column (Current Incidents).
+ * actions: show the Email and Hide/Unhide buttons (Current Incidents).
  */
 export function renderIncidentTable(incidents, { actions = false } = {}) {
   const head = ['Provider', 'Incident', 'Started', 'Resolved', 'Duration', ''];

@@ -18,6 +18,17 @@ function getTransporter() {
   return transporter;
 }
 
+// Alert emails are sent by the server, which can't know the reader's time
+// zone, so times are written in the team's local (Pacific) time, with no label.
+const LOCAL_TIME_ZONE = 'America/Los_Angeles';
+
+function formatLocalTime(ts) {
+  return new Date(ts).toLocaleString('en-US', {
+    timeZone: LOCAL_TIME_ZONE,
+    month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit',
+  }).replace(' at ', ' ');
+}
+
 const TYPE_LABEL = { NEW: 'New Incident', CHANGED: 'Status Update', RESOLVED: 'Resolved' };
 
 async function sendEmailAlerts(events) {
@@ -39,7 +50,7 @@ async function sendEmailAlerts(events) {
       event.previousStatus ? `Previous status: ${event.previousStatus}` : null,
       `Affected regions: ${event.affectedRegions.join(', ') || 'Unknown'}`,
       event.url ? `Details: ${event.url}` : null,
-      `Detected at: ${new Date(event.detectedAt).toUTCString()}`,
+      `Detected at: ${formatLocalTime(event.detectedAt)}`,
     ].filter(Boolean).join('\n');
 
     const to = rows.map((r) => r.address).join(', ');
@@ -51,4 +62,4 @@ async function sendEmailAlerts(events) {
   }
 }
 
-module.exports = { sendEmailAlerts };
+module.exports = { sendEmailAlerts, formatLocalTime };
