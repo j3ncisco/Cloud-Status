@@ -95,19 +95,17 @@ const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => (
   { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
 ));
 
-// Pasted into Outlook or Gmail, the body is a two-column table: bold titles
-// on the left, right-aligned, with no borders; each description on the right
-// in a bordered box. Inline styles only, since email programs drop the rest.
+// Pasted into Outlook or Gmail, the body is a one-column table: each
+// section's description in its own bordered cell, in template order, with
+// no titles. Inline styles only, since email programs drop the rest.
 const FONT = 'font-family:Calibri,Arial,sans-serif;font-size:11pt;';
-const LABEL_CELL = `${FONT}padding:6px 12px 6px 0;text-align:right;vertical-align:top;font-weight:bold;white-space:nowrap;border:none;`;
 const VALUE_CELL = `${FONT}padding:6px 10px;text-align:left;vertical-align:top;border:1px solid #9ca3af;width:480px;`;
 
-/** The body as plain text and as an HTML table. */
+/** The body as plain text (one section per line) and as an HTML table. */
 export function emailBody(fields) {
-  const text = SECTIONS.map(([k, label]) => `${label}: ${fields[k] || ''}`).join('\n');
-  const rows = SECTIONS.map(([k, label]) =>
-    `<tr><td style="${LABEL_CELL}"><b>${escapeHtml(label)}:</b></td>`
-    + `<td style="${VALUE_CELL}">${escapeHtml(fields[k] || '').replace(/\n/g, '<br>')}</td></tr>`
+  const text = SECTIONS.map(([k]) => fields[k] || '').join('\n');
+  const rows = SECTIONS.map(([k]) =>
+    `<tr><td style="${VALUE_CELL}">${escapeHtml(fields[k] || '').replace(/\n/g, '<br>')}</td></tr>`
   ).join('');
   const html = `<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;${FONT}">${rows}</table>`;
   return { text, html };
