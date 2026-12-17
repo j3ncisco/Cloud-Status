@@ -172,7 +172,12 @@ function field(key, label, value, { multiline = false, rows = 2, wide = false, p
 }
 
 export async function openEmailDialog(incident) {
-  const startedAt = Number(incident.startedAt) || await firstSeen(incident);
+  // The vendor's own start time when it gives one. Otherwise the time the
+  // dashboard has for it: when it first recorded the incident, or else when it
+  // last checked the vendor. Those are only a stand-in, so they stay flagged.
+  const vendorStart = Number(incident.startedAt) || null;
+  const startedAt = vendorStart || await firstSeen(incident) || Number(incident.checkedAt) || null;
+  const startNeedsInput = !vendorStart;
   const { subject, fields } = buildEmail(incident, { startedAt, reportedBy: readReportedBy() });
 
   const impactBadge = el('span', { class: 'email-needs' }, 'needs your input');
@@ -209,8 +214,8 @@ export async function openEmailDialog(incident) {
       el('div', { class: 'email-grid' },
         field('start', '3 · Incident start', fields.start, {
           placeholder: 'e.g. December 16, 2026 5:23 PM',
-          // No start time from the vendor and none recorded yet: ask for one.
-          badge: fields.start ? null : el('span', { class: 'email-needs' }, 'needs your input'),
+          // Not the vendor's own start time: ask for it to be checked.
+          badge: startNeedsInput ? el('span', { class: 'email-needs' }, 'needs your input') : null,
         }),
         field('services', '4 · Services affected', fields.services),
         field('eta', '5 · Expected resolution', fields.eta),

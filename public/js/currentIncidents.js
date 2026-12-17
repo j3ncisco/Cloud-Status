@@ -15,9 +15,13 @@ export function render(data) {
   const visible = (data?.providers || []).flatMap((p) =>
     (p.activeIncidents || []).map((inc) => ({
       ...inc, provider: p.id, providerName: p.name, incidentId: inc.id, hiddenAt: null,
+      checkedAt: p.lastChecked,
     }))
   );
-  const hidden = (data?.hiddenIncidents || []).map((inc) => ({ ...inc, incidentId: inc.id }));
+  const checkedAt = Object.fromEntries((data?.providers || []).map((p) => [p.id, p.lastChecked]));
+  const hidden = (data?.hiddenIncidents || []).map((inc) => ({
+    ...inc, incidentId: inc.id, checkedAt: checkedAt[inc.provider],
+  }));
 
   // Visible first, newest first; hidden ones after them.
   const rows = [
