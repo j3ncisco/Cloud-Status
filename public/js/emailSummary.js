@@ -13,13 +13,21 @@ const DEFAULT_ETA = 'No ETA provided';
 // The template's sections, in order. The key is the field in buildEmail().
 export const SECTIONS = [
   ['summary', 'Summary'],
-  ['impact', 'Team member/member impact'],
+  ['impact', 'Teammember/Member impact'],
   ['start', 'Incident start'],
   ['services', 'Services affected'],
   ['eta', 'Expected resolution'],
   ['reportedBy', 'Reported by'],
   ['application', 'Application'],
 ];
+
+// House style for everything copied: "team member" is one word,
+// "Teammember", and "member" always starts with a capital M.
+export function houseStyle(text) {
+  return String(text)
+    .replace(/\bteam[\s-]*member(s?)\b/gi, 'Teammember$1')
+    .replace(/\bmember(s?)\b/gi, 'Member$1');
+}
 
 const STATUS_PHRASE = { outage: 'an outage', degraded: 'degraded performance' };
 
@@ -168,9 +176,9 @@ export async function openEmailDialog(incident) {
   const { subject, fields } = buildEmail(incident, { startedAt, reportedBy: readReportedBy() });
 
   const impactBadge = el('span', { class: 'email-needs' }, 'needs your input');
-  const impactField = field('impact', '2 · Team member/member impact', '', {
+  const impactField = field('impact', '2 · Teammember/Member impact', '', {
     multiline: true, wide: true, badge: impactBadge,
-    placeholder: 'e.g. Team members may be unable to place or check orders while this is ongoing.',
+    placeholder: 'e.g. Teammembers may be unable to place or check orders while this is ongoing.',
   });
 
   const closeBtn = el('button', { class: 'email-close', type: 'button', 'aria-label': 'Close' }, '✕');
@@ -213,7 +221,11 @@ export async function openEmailDialog(incident) {
     el('div', { class: 'email-foot' }, status, copyBtn),
   );
 
-  const value = (key) => dialog.querySelector(`#email-${key}`).value.trim();
+  const value = (key) => houseStyle(dialog.querySelector(`#email-${key}`).value.trim());
+  // Show the house style as soon as someone finishes typing in a box.
+  dialog.querySelectorAll('.email-input').forEach((input) => {
+    input.addEventListener('change', () => { input.value = houseStyle(input.value); });
+  });
   const impactInput = dialog.querySelector('#email-impact');
   const syncImpact = () => impactBadge.classList.toggle('done', Boolean(impactInput.value.trim()));
   impactInput.addEventListener('input', syncImpact);
@@ -229,7 +241,7 @@ export async function openEmailDialog(incident) {
     const { text, html } = emailBody(current);
     const ok = await copyText(text, html);
     if (!ok) setStatus('Could not copy — select the text and copy it instead.', 'error');
-    else if (!current.impact) setStatus('✓ Email copied — Team member/member impact is blank', 'warn');
+    else if (!current.impact) setStatus('✓ Email copied — Teammember/Member impact is blank', 'warn');
     else setStatus('✓ Email copied', 'success');
   });
 
