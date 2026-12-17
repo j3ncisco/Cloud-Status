@@ -1,9 +1,24 @@
+/* Header font: Plus Jakarta Sans (variable, latin), served from /fonts so no
+   outside font service is called. SIL Open Font License, see /fonts. */
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('/fonts/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2');
+}
+
 /* ── CSS Custom Properties ─────────────────────────────────────────────────── */
 :root {
   --bg-primary:   #f4f6f9;
   --bg-card:      #ffffff;
   --bg-secondary: #f8fafc;
-  --bg-header:    #1a1f2e;
+  --bg-header:    rgba(255,255,255,.82);
+  --header-text:  #0f172a;
+  --header-btn:   #f1f5f9;
+  --header-btn-hover: #e2e8f0;
+  --header-btn-text: #334155;
+  --font-header:  "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --text-primary: #1a1f2e;
   --text-muted:   #64748b;
   --border:       #e2e8f0;
@@ -34,7 +49,11 @@
   --bg-primary:   #0f172a;
   --bg-card:      #1e293b;
   --bg-secondary: #0f172a;
-  --bg-header:    #0a0f1e;
+  --bg-header:    rgba(15,23,42,.82);
+  --header-text:  #f1f5f9;
+  --header-btn:   #1e293b;
+  --header-btn-hover: #334155;
+  --header-btn-text: #cbd5e1;
   --text-primary: #e2e8f0;
   --text-muted:   #94a3b8;
   --border:       #334155;
@@ -59,8 +78,12 @@ body {
 /* ── Header ────────────────────────────────────────────────────────────────── */
 header {
   background: var(--bg-header);
-  color: #fff;
-  padding: 16px 24px;
+  -webkit-backdrop-filter: saturate(180%) blur(12px);
+  backdrop-filter: saturate(180%) blur(12px);
+  border-bottom: 1px solid var(--border);
+  color: var(--header-text);
+  font-family: var(--font-header);
+  padding: 14px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -70,34 +93,29 @@ header {
   top: 0;
   z-index: 100;
 }
-header h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
+header h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
+@media (max-width: 640px) { header h1 { font-size: 1.3rem; } }
 
 .header-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .header-controls button { white-space: nowrap; }
-.countdown { font-size: 0.78rem; color: #8899aa; }
-#dark-toggle, #this-is-fine-toggle {
-  background: #2a3555;
-  border: 1px solid #3a4a70;
-  color: #ccd8f0;
-  padding: 5px 12px;
-  border-radius: var(--radius-sm);
+.countdown { font-size: 0.78rem; color: var(--text-muted); }
+/* Header buttons: light pills, all the same style. */
+#dark-toggle, #this-is-fine-toggle, #settings-btn {
+  background: var(--header-btn);
+  border: 1px solid transparent;
+  color: var(--header-btn-text);
+  padding: 6px 14px;
+  border-radius: 999px;
   cursor: pointer;
-  font-size: 0.78rem;
-  transition: background var(--transition);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: background var(--transition), border-color var(--transition);
 }
-#dark-toggle:hover, #this-is-fine-toggle:hover { background: #3a4a70; }
-
-#settings-btn {
-  background: none;
-  border: 1px solid #3a4a70;
-  color: #ccd8f0;
-  padding: 5px 12px;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  font-size: 0.78rem;
-  transition: background var(--transition);
+#dark-toggle:hover, #this-is-fine-toggle:hover, #settings-btn:hover {
+  background: var(--header-btn-hover);
+  border-color: var(--border);
 }
-#settings-btn:hover { background: #2a3555; }
 
 /* ── Banner ────────────────────────────────────────────────────────────────── */
 #banner {

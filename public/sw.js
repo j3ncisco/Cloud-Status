@@ -46,7 +46,7 @@ self.addEventListener('push', (e) => {
   try { data = e.data.json(); } catch { return; }
 
   e.waitUntil(
-    self.registration.showNotification(data.title || 'Cloud Status Alert', {
+    self.registration.showNotification(data.title || 'REV Health Check alert', {
       body: data.body || '',
       icon: '/favicon.ico',
       badge: '/favicon.ico',

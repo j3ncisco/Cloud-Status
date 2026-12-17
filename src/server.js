@@ -16,7 +16,7 @@ async function main() {
 
   // 3. Start HTTP server
   app.listen(config.port, () => {
-    console.log(`Cloud Status Dashboard → http://localhost:${config.port}`);
+    console.log(`REV Health Check → http://localhost:${config.port}`);
   });
 }
 
