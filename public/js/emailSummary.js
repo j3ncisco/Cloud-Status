@@ -87,13 +87,22 @@ const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => (
   { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
 ));
 
-/** The body as plain text and as HTML with bold labels. */
+// Pasted into Outlook or Gmail, the body is a two-column table: bold titles
+// on the left, right-aligned, with no borders; each description on the right
+// in a bordered box. Inline styles only, since email programs drop the rest.
+const FONT = 'font-family:Calibri,Arial,sans-serif;font-size:11pt;';
+const LABEL_CELL = `${FONT}padding:6px 12px 6px 0;text-align:right;vertical-align:top;font-weight:bold;white-space:nowrap;border:none;`;
+const VALUE_CELL = `${FONT}padding:6px 10px;text-align:left;vertical-align:top;border:1px solid #9ca3af;width:480px;`;
+
+/** The body as plain text and as an HTML table. */
 export function emailBody(fields) {
   const text = SECTIONS.map(([k, label]) => `${label}: ${fields[k] || ''}`).join('\n');
-  const html = SECTIONS.map(([k, label]) =>
-    `<p style="margin:0 0 10px"><b>${escapeHtml(label)}:</b> ${escapeHtml(fields[k] || '')}</p>`
+  const rows = SECTIONS.map(([k, label]) =>
+    `<tr><td style="${LABEL_CELL}"><b>${escapeHtml(label)}:</b></td>`
+    + `<td style="${VALUE_CELL}">${escapeHtml(fields[k] || '').replace(/\n/g, '<br>')}</td></tr>`
   ).join('');
-  return { text, html: `<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt">${html}</div>` };
+  const html = `<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;${FONT}">${rows}</table>`;
+  return { text, html };
 }
 
 async function copyText(text, html) {
