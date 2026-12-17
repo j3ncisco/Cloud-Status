@@ -91,6 +91,26 @@ describe('fetchICE: Informational Message platforms', () => {
     expect(raw.incidents[0].title).toBe('Encompass - Login notice');
   });
 
+  test('turns informational tips and routine notices into notices, not incidents', async () => {
+    mockSummary([platform('ice-product-and-pricing-engine', 'ICE Product and Pricing Engine', 'Informational Message')]);
+    mockFeeds({
+      'ice-product-and-pricing-engine': [
+        { title: 'ICE Product and Pricing Engine', pubDate: recent() },
+        { title: 'ICE Product and Pricing Engine - FHLB - How To Get Cash Spec Pricing For Your Bank', pubDate: recent(), link: 'https://x/1' },
+        { title: 'ICE Product and Pricing Engine - Acme - New Programs Added in ICE PPE', pubDate: recent() },
+        { title: 'ICE Product and Pricing Engine - Old tip', pubDate: old() },
+      ],
+    });
+
+    const { raw } = await fetchICE();
+    expect(raw.incidents).toHaveLength(0);
+    expect(raw.notices.map((n) => n.title)).toEqual([
+      'ICE Product and Pricing Engine - FHLB - How To Get Cash Spec Pricing For Your Bank',
+      'ICE Product and Pricing Engine - Acme - New Programs Added in ICE PPE',
+    ]);
+    expect(raw.notices[0]).toMatchObject({ url: 'https://x/1', services: ['ICE Product and Pricing Engine'] });
+  });
+
   test('adds no placeholder incident when an informational feed is empty, old or fails', async () => {
     mockSummary([
       platform('a', 'A', 'Informational Message'),

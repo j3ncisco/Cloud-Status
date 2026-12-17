@@ -486,6 +486,16 @@ function normaliseICE(fetched) {
   return {
     ...buildProvider('ice', 'ICE Mortgage Technology', overall, [], activeIncidents, fetched.fetchedAt),
     maintenance: mergeWindows(fetched.raw.maintenances),
+    // Routine vendor notices (tips, new programs): shown under Informational,
+    // never counted as incidents. Newest first.
+    notices: (fetched.raw.notices || [])
+      .map((n) => ({
+        id: n.id,
+        title: n.title,
+        posted: n.posted ? new Date(n.posted).getTime() : null,
+        url: n.url || null,
+      }))
+      .sort((a, b) => (b.posted || 0) - (a.posted || 0)),
   };
 }
 

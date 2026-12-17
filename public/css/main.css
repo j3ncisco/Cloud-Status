@@ -746,3 +746,17 @@ textarea.email-input { resize: vertical; }
 }
 .incident-item.is-stale { border-color: var(--border); background: var(--bg-secondary); }
 .incident-item.is-stale .incident-title { color: var(--text-muted); }
+
+/* ── Informational section: notice / maintenance tags ───────────── */
+.maint-tag {
+  display: inline-block; font-size: .65rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .05em; padding: 1px 8px; border-radius: 999px; margin-right: 8px; vertical-align: 1px;
+}
+.maint-tag.notice { background: #e0f2fe; color: #075985; }
+.maint-tag.maint  { background: var(--bg-secondary); color: var(--text-muted); border: 1px solid var(--border); }
+.maint-title a { color: inherit; }
+.maint-group {
+  font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--text-muted); margin: 14px 0 6px;
+}
+.maint-group:first-child { margin-top: 4px; }

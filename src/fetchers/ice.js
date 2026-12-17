@@ -52,34 +52,49 @@ async function getJson(url) {
   return res.json();
 }
 
-// The feed is a history, so keep items that look live: not RESOLVED, not an
-// informational "new programs / loan limits" notice, updated in the last 72h,
-// and, on an Informational Message platform, worded like an incident.
+// The feed is a history, so keep items that look live: not RESOLVED and
+// updated in the last 72h. Of those, routine notices ("new programs", "loan
+// limits", and anything on an Informational Message platform that isn't
+// worded like an incident) become notices; the rest are incidents.
 // These title rules are heuristics.
-async function fetchPlatformIncidents(platform) {
+async function fetchPlatformItems(platform) {
   const feed = await rss.parseURL(RSS_BASE + platform.uniqueId);
   const name = platform.name.trim().toLowerCase();
   const cutoff = Date.now() - RECENT_MS;
+  const incidents = [];
+  const notices = [];
 
-  return (feed.items || [])
-    .filter((item) => {
-      const t = (item.title || '').trim();
-      const lower = t.toLowerCase();
-      if (!t || lower === name || lower === `${name} - systems affected`) return false;
-      if (RESOLVED_RE.test(t) || INFORMATIONAL_RE.test(t)) return false;
-      if (platform.informational && !INCIDENT_RE.test(`${t} ${stripTags(item.contentSnippet || item.content)}`)) return false;
-      const when = item.pubDate || item.isoDate;
-      return when ? new Date(when).getTime() >= cutoff : false;
-    })
-    .map((item) => ({
-      id: `${platform.uniqueId}|${item.title.trim()}`,
-      title: item.title.trim(),
-      services: [platform.name],
-      updated: item.pubDate || item.isoDate || null,
-      detail: trimDetail(item.contentSnippet || item.content),
-      severity: platform.severity,
-      url: item.link || null,
-    }));
+  for (const item of feed.items || []) {
+    const t = (item.title || '').trim();
+    const lower = t.toLowerCase();
+    if (!t || lower === name || lower === `${name} - systems affected`) continue;
+    if (RESOLVED_RE.test(t)) continue;
+    const when = item.pubDate || item.isoDate;
+    if (!when || new Date(when).getTime() < cutoff) continue;
+
+    const text = `${t} ${stripTags(item.contentSnippet || item.content)}`;
+    const isNotice = INFORMATIONAL_RE.test(t) || (platform.informational && !INCIDENT_RE.test(text));
+    if (isNotice) {
+      notices.push({
+        id: `${platform.uniqueId}|${t}`,
+        title: t,
+        services: [platform.name],
+        posted: when,
+        url: item.link || null,
+      });
+    } else {
+      incidents.push({
+        id: `${platform.uniqueId}|${t}`,
+        title: t,
+        services: [platform.name],
+        updated: when,
+        detail: trimDetail(item.contentSnippet || item.content),
+        severity: platform.severity,
+        url: item.link || null,
+      });
+    }
+  }
+  return { incidents, notices };
 }
 
 async function fetchICE() {
@@ -106,14 +121,16 @@ async function fetchICE() {
     // Real severities first, so informational platforms never crowd them out.
     flagged.sort((a, b) => Number(Boolean(a.informational)) - Number(Boolean(b.informational)));
     const feeds = await Promise.allSettled(
-      flagged.slice(0, MAX_FEEDS).map((p) => fetchPlatformIncidents(p))
+      flagged.slice(0, MAX_FEEDS).map((p) => fetchPlatformItems(p))
     );
 
     const incidents = [];
+    const notices = [];
     feeds.forEach((res, i) => {
       const p = flagged[i];
-      if (res.status === 'fulfilled' && res.value.length > 0) {
-        incidents.push(...res.value);
+      if (res.status === 'fulfilled') notices.push(...res.value.notices);
+      if (res.status === 'fulfilled' && res.value.incidents.length > 0) {
+        incidents.push(...res.value.incidents);
       } else if (!p.informational) {
         incidents.push({
           id: `${p.uniqueId}|${p.label}`,
@@ -139,7 +156,7 @@ async function fetchICE() {
         affected: a.affectedPlatforms || [],
       }));
 
-    return { raw: { incidents, maintenances }, fetchedAt: Date.now() };
+    return { raw: { incidents, notices, maintenances }, fetchedAt: Date.now() };
   } catch (err) {
     return { raw: null, error: err.message, fetchedAt: Date.now() };
   }

@@ -58,6 +58,27 @@ describe('new providers', () => {
     expect(ice.maintenance[0].affected).toEqual(['A', 'B']);
   });
 
+  test('ICE notices are listed newest first and never affect status', () => {
+    const r = normalise(fixture({
+      ice: {
+        raw: {
+          incidents: [],
+          maintenances: [],
+          notices: [
+            { id: 'a', title: 'Older tip', posted: 'Wed, 16 Dec 2026 15:07:52 GMT', url: null },
+            { id: 'b', title: 'Newer tip', posted: 'Wed, 16 Dec 2026 18:26:48 GMT', url: 'https://x' },
+          ],
+        },
+        fetchedAt: 1,
+      },
+    }));
+    const ice = byId(r, 'ice');
+    expect(ice.status).toBe('operational');
+    expect(ice.activeIncidents).toHaveLength(0);
+    expect(ice.notices.map((n) => n.title)).toEqual(['Newer tip', 'Older tip']);
+    expect(ice.notices[0]).toMatchObject({ posted: Date.parse('Wed, 16 Dec 2026 18:26:48 GMT'), url: 'https://x' });
+  });
+
   test('hiding an ICE incident recomputes its status and the overall score', () => {
     const incident = { id: 'p|Gateway pricing unavailable', title: 'Gateway pricing unavailable', severity: 'degraded', services: ['PPE'], updated: null, detail: null, url: null };
     const r = normalise(fixture({ ice: { raw: { incidents: [incident], maintenances: [] }, fetchedAt: 1 } }));
