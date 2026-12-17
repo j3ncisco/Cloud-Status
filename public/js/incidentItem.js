@@ -5,7 +5,7 @@
 // current, orange (degraded) or red (outage).
 // Below 760px wide each row becomes a stacked card (see main.css).
 
-import { el, formatTime, showToast } from './ui.js';
+import { el, formatTime, showToast, staleBadge } from './ui.js';
 import { hideIncident, unhideIncident } from './api.js';
 import { openEmailDialog } from './emailSummary.js';
 
@@ -66,6 +66,7 @@ function renderRow(incident, { actions }) {
         title,
       ),
       services.length ? el('div', { class: 'incident-services' }, services.join(' · ')) : null,
+      resolved ? null : staleBadge(incident),
     ),
     cell('Started', 'col-time', started ? formatTime(started) : '—'),
     cell('Resolved', 'col-time', resolved ? formatTime(resolved) : el('span', { class: 'ongoing' }, 'Ongoing')),
@@ -84,7 +85,7 @@ function renderRow(incident, { actions }) {
     cells.push(cell('', 'col-actions', email, btn));
   }
 
-  const state = resolved ? 'is-resolved' : `sev-${incident.status}`;
+  const state = resolved ? 'is-resolved' : (incident.stale ? 'is-stale' : `sev-${incident.status}`);
   return el('tr', { class: `incident-row ${state}${hidden ? ' is-hidden' : ''}` }, ...cells);
 }
 

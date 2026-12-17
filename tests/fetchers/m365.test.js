@@ -49,6 +49,7 @@ describe('Microsoft 365', () => {
       status: 'degraded',
       affectedRegions: [],
       startedAt: Date.parse('2026-12-14T17:36:23+00:00'),
+      updatedAt: Date.parse('2026-12-15T17:28:00.2298821+00:00'),
       url: 'https://status.cloud.microsoft/',
     }]);
   });

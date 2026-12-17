@@ -73,3 +73,38 @@ describe('excludeHidden', () => {
     expect(excludeHidden(RESULT).hiddenIncidents).toEqual([]);
   });
 });
+
+describe('excludeHidden: incidents with no vendor update in 10 days', () => {
+  const NOW = Date.UTC(2026, 11, 17);
+  const DAY = 24 * 60 * 60 * 1000;
+  const withUpdate = (id, daysAgo) => ({ ...inc(id), updatedAt: NOW - daysAgo * DAY });
+  const result = (incidents) => ({
+    overall: null,
+    polledAt: 1,
+    providers: [prov('aws', 'operational'), prov('cloudflare', 'degraded', incidents)],
+  });
+
+  test('a stale incident stays listed, labelled, but is not counted', () => {
+    const r = excludeHidden(result([withUpdate('old', 36)]), new Map(), NOW);
+    const cf = r.providers.find((p) => p.id === 'cloudflare');
+    expect(cf.activeIncidents).toHaveLength(1);
+    expect(cf.activeIncidents[0]).toMatchObject({ stale: true, daysSinceUpdate: 36 });
+    expect(cf.status).toBe('operational');
+    expect(r.overall).toMatchObject({ status: 'operational', score: 1 });
+    expect(r.staleCount).toBe(1);
+  });
+
+  test('an incident updated within 10 days still counts', () => {
+    const r = excludeHidden(result([withUpdate('fresh', 9), withUpdate('old', 36)]), new Map(), NOW);
+    const cf = r.providers.find((p) => p.id === 'cloudflare');
+    expect(cf.status).toBe('degraded');
+    expect(cf.activeIncidents.find((i) => i.id === 'fresh').stale).toBeUndefined();
+    expect(r.staleCount).toBe(1);
+  });
+
+  test('incidents without a vendor update time are never stale', () => {
+    const r = excludeHidden(result([inc('x')]), new Map(), NOW);
+    expect(r.providers[1].status).toBe('degraded');
+    expect(r.staleCount).toBe(0);
+  });
+});

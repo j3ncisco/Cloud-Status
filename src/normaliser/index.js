@@ -239,6 +239,7 @@ function normaliseCloudflare(fetched) {
     status: affected.length > 0 ? 'degraded' : 'operational',
     affectedRegions: [],
     startedAt: i.created_at ? new Date(i.created_at).getTime() : null,
+    updatedAt: i.updated_at ? new Date(i.updated_at).getTime() : null,
     url: i.shortlink || null,
   }));
 
@@ -306,6 +307,7 @@ function normaliseStatuspage(id, name) {
       status: STATUSPAGE_IMPACT[i.impact] || 'degraded',
       affectedRegions: i.components || [],
       startedAt: i.created ? new Date(i.created).getTime() : null,
+      updatedAt: i.updated ? new Date(i.updated).getTime() : null,
       url: i.url || null,
     }));
 
@@ -352,6 +354,7 @@ function normaliseM365(fetched) {
         status: m365Status(p.status),
         affectedRegions: [],
         startedAt: p.authored ? new Date(p.authored).getTime() : null,
+        updatedAt: p.updated ? new Date(p.updated).getTime() : null,
         url: M365_URL,
       };
     });
@@ -392,6 +395,7 @@ function normaliseXactus(fetched) {
     status: STATUSPAGE_IMPACT[i.impact] || 'degraded',
     affectedRegions: (i.components || []).filter((t) => creditNames.has(t)),
     startedAt: i.created ? new Date(i.created).getTime() : null,
+    updatedAt: i.updated ? new Date(i.updated).getTime() : null,
     url: i.url || null,
   }));
 
@@ -540,18 +544,37 @@ function incidentKey(provider, incidentId) {
  * @param {object} result   output of normalise()
  * @param {Map<string, number>} hidden  incidentKey → hiddenAt timestamp
  */
-function excludeHidden(result, hidden = new Map()) {
+// An open incident the vendor hasn't updated in this long is probably
+// forgotten on their status page. It stays listed, labelled, but is left out
+// of the provider's status and Overall Cloud Health.
+const STALE_AFTER_MS = 10 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function markStale(inc, now) {
+  const updated = Number(inc.updatedAt);
+  if (!updated || now - updated < STALE_AFTER_MS) return inc;
+  return { ...inc, stale: true, daysSinceUpdate: Math.floor((now - updated) / DAY_MS) };
+}
+
+// Health as the user sees it: hidden incidents ("doesn't affect me") and
+// stale incidents don't count. Hidden ones are listed separately so the
+// dashboard can show them greyed out with Unhide.
+function excludeHidden(result, hidden = new Map(), now = Date.now()) {
   let hiddenCount = 0;
-  // The hidden active incidents themselves, so the dashboard can list them
-  // (greyed out, with Unhide) under Current Incidents.
+  let staleCount = 0;
   const hiddenIncidents = [];
 
   const providers = result.providers.map((p) => {
-    const visible = p.activeIncidents.filter((inc) => !hidden.has(incidentKey(p.id, inc.id)));
-    const removed = p.activeIncidents.length - visible.length;
-    if (removed === 0) return p;
+    const incidents = p.activeIncidents.map((inc) => markStale(inc, now));
+    const visible = incidents.filter((inc) => !hidden.has(incidentKey(p.id, inc.id)));
+    const removed = incidents.length - visible.length;
+    const counted = visible.filter((inc) => !inc.stale);
+    const stale = visible.length - counted.length;
+    if (removed === 0 && stale === 0) return p;
+
     hiddenCount += removed;
-    for (const inc of p.activeIncidents) {
+    staleCount += stale;
+    for (const inc of incidents) {
       const hiddenAt = hidden.get(incidentKey(p.id, inc.id));
       if (hiddenAt !== undefined) {
         hiddenIncidents.push({ ...inc, provider: p.id, providerName: p.name, hiddenAt });
@@ -560,7 +583,7 @@ function excludeHidden(result, hidden = new Map()) {
 
     const status = p.status === 'unknown'
       ? 'unknown'
-      : (visible.length > 0 ? worstOf(visible.map((i) => i.status)) : 'operational');
+      : (counted.length > 0 ? worstOf(counted.map((i) => i.status)) : 'operational');
 
     return {
       ...p,
@@ -574,6 +597,7 @@ function excludeHidden(result, hidden = new Map()) {
   return {
     overall: computeOverall(providers),
     hiddenCount,
+    staleCount,
     hiddenIncidents,
     providers,
     polledAt: result.polledAt,
@@ -584,4 +608,4 @@ function excludeHidden(result, hidden = new Map()) {
 // new provider can be hidden and filtered without touching each route.
 const PROVIDER_IDS = NORMALISERS.map((n) => n.id);
 
-module.exports = { normalise, excludeHidden, incidentKey, STATUS_EMOJI, STATUS_SCORE, worstOf, PROVIDER_IDS };
+module.exports = { normalise, excludeHidden, STALE_AFTER_MS, incidentKey, STATUS_EMOJI, STATUS_SCORE, worstOf, PROVIDER_IDS };

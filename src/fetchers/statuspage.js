@@ -31,6 +31,7 @@ async function fetchStatuspage(baseUrl) {
           impact: i.impact,
           url: i.shortlink || null,
           created: i.created_at || null,
+          updated: i.updated_at || null,
           components: (i.components || []).map((c) => c.name),
         })),
         maintenances: (data.scheduled_maintenances || [])

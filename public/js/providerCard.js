@@ -3,7 +3,7 @@
 // ("Doesn't affect me"); unhiding happens in Incident History. On change an
 // `incidents-changed` event is dispatched on document so the app can refresh.
 
-import { el, clear, formatTime, pillClass, showToast } from './ui.js';
+import { el, clear, formatTime, pillClass, showToast, staleBadge } from './ui.js';
 import { hideIncident } from './api.js';
 import { statusPageLink } from './sources.js';
 
@@ -23,8 +23,9 @@ function renderIncident(provider, inc) {
   const hideBtn = el('button', { class: 'incident-action', type: 'button' }, 'Doesn’t affect me');
   hideBtn.addEventListener('click', () => onHide(provider.id, inc, hideBtn));
 
-  return el('li', { class: `incident-item ${inc.status}` },
+  return el('li', { class: `incident-item ${inc.status}${inc.stale ? ' is-stale' : ''}` },
     el('div', { class: 'incident-title' }, inc.title),
+    staleBadge(inc),
     el('div', { class: 'incident-meta' },
       inc.affectedRegions?.length ? inc.affectedRegions.join(', ') : '',
       inc.startedAt ? ` · ${formatTime(inc.startedAt)}` : '',

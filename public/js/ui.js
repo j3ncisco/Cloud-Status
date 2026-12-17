@@ -35,3 +35,13 @@ export function formatTime(ts) {
 export function pillClass(status) {
   return `status-pill pill-${status}`;
 }
+
+// Label for an open incident the vendor hasn't updated in 10+ days. It is
+// still listed but left out of Overall Cloud Health.
+export function staleBadge(inc) {
+  if (!inc?.stale) return null;
+  const days = inc.daysSinceUpdate;
+  const badge = el('span', { class: 'badge-stale' }, `No vendor update in ${days} day${days === 1 ? '' : 's'}`);
+  badge.title = 'The vendor has not updated this incident in over 10 days, so it is not counted in Overall Cloud Health.';
+  return badge;
+}

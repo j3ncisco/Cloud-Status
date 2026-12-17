@@ -17,8 +17,10 @@ export function render(data) {
 
   const hidden = data?.hiddenCount || 0;
   const unknown = overall?.unknownCount || 0;
+  const stale = data?.staleCount || 0;
   const notes = [];
   if (unknown > 0) notes.push(`${unknown} provider${unknown === 1 ? '' : 's'} with unknown status not counted`);
+  if (stale > 0) notes.push(`${stale} incident${stale === 1 ? '' : 's'} with no vendor update in 10+ days not counted`);
   if (hidden > 0) notes.push(`Excludes ${hidden} hidden incident${hidden === 1 ? '' : 's'} — unhide them in Current Incidents`);
   const sub = notes.length ? notes.join(' · ') : 'Across all monitored providers';
 

@@ -586,6 +586,7 @@ header h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
 .incident-row.sev-degraded .col-provider { border-left-color: var(--current-degraded); }
 .incident-row.sev-outage   .col-provider { border-left-color: var(--outage); }
 .incident-row.is-resolved  .col-provider { border-left-color: var(--resolved-green); }
+.incident-row.is-stale     .col-provider { border-left-color: var(--border); }
 .provider-name { font-weight: 700; font-size: 0.9rem; color: var(--text-primary); }
 
 .incident-title-line a { color: var(--text-primary); text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 3px; }
@@ -629,6 +630,7 @@ header h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
   .incident-row.sev-degraded { border-left-color: var(--current-degraded); }
   .incident-row.sev-outage   { border-left-color: var(--outage); }
   .incident-row.is-resolved  { border-left-color: var(--resolved-green); }
+  .incident-row.is-stale     { border-left-color: var(--border); }
   .incident-row.is-hidden    { border-left-color: var(--unknown); }
   .incident-table td { border: none; padding: 3px 12px; white-space: normal; min-width: 0; }
   .incident-table .col-provider { border-left: none; }
@@ -735,3 +737,12 @@ textarea.email-input { resize: vertical; }
 @media (max-width: 640px) {
   .email-grid { grid-template-columns: 1fr; }
 }
+
+/* ── Stale incidents (no vendor update in 10+ days) ─────────────── */
+.badge-stale {
+  display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 999px;
+  font-size: 0.7rem; font-weight: 600; color: var(--text-muted);
+  background: var(--bg-secondary); border: 1px dashed var(--border);
+}
+.incident-item.is-stale { border-color: var(--border); background: var(--bg-secondary); }
+.incident-item.is-stale .incident-title { color: var(--text-muted); }
