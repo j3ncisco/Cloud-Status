@@ -760,3 +760,7 @@ textarea.email-input { resize: vertical; }
   color: var(--text-muted); margin: 14px 0 6px;
 }
 .maint-group:first-child { margin-top: 4px; }
+
+/* Vendor's own description of an incident (e.g. ICE's alert text). */
+.incident-detail { font-size: 0.8rem; line-height: 1.45; color: var(--text-primary); opacity: .85; margin-top: 3px; }
+.incident-row.is-hidden .incident-detail { color: var(--text-muted); }

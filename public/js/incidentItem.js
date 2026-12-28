@@ -65,6 +65,7 @@ function renderRow(incident, { actions }) {
         hidden ? el('span', { class: 'badge-hidden' }, 'Hidden') : null,
         title,
       ),
+      incident.detail ? el('div', { class: 'incident-detail' }, incident.detail) : null,
       services.length ? el('div', { class: 'incident-services' }, services.join(' · ')) : null,
       resolved ? null : staleBadge(incident),
     ),

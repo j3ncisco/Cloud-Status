@@ -25,6 +25,8 @@ const INFORMATIONAL_LABEL = 'Informational Message';
 const MAX_FEEDS = 10;
 const DETAIL_CHARS = 280;
 const RECENT_MS = 72 * 60 * 60 * 1000;
+// A post within this long of the feed's header item belongs to the current alert.
+const ALERT_MATCH_MS = 5 * 60 * 1000;
 const RESOLVED_RE = /\bresolved\b/i;
 const INFORMATIONAL_RE = /\bnew\b.*(\bprograms?\s+added\b|\bloan limits\b)/i;
 // Under an "Informational Message", an item only counts as an incident when
@@ -52,8 +54,11 @@ async function getJson(url) {
   return res.json();
 }
 
-// The feed is a history, so keep items that look live: not RESOLVED and
-// updated in the last 72h. Of those, routine notices ("new programs", "loan
+// The feed is a history, so keep items that look live: not RESOLVED, and
+// either updated in the last 72h or posted with ICE's current alert. ICE
+// keeps a platform's alert flagged without re-dating its post, so a days-old
+// post (e.g. "Luxury Mortgage 12/23/26") can still be the live one. The feed's
+// header item, titled with the platform name, carries the alert's time. Of those, routine notices ("new programs", "loan
 // limits", and anything on an Informational Message platform that isn't
 // worded like an incident) become notices; the rest are incidents.
 // These title rules are heuristics.
@@ -61,6 +66,9 @@ async function fetchPlatformItems(platform) {
   const feed = await rss.parseURL(RSS_BASE + platform.uniqueId);
   const name = platform.name.trim().toLowerCase();
   const cutoff = Date.now() - RECENT_MS;
+  const header = (feed.items || []).find((item) => (item.title || '').trim().toLowerCase() === name);
+  const alertTime = header ? new Date(header.pubDate || header.isoDate).getTime() : NaN;
+  const isCurrentAlert = (ms) => Number.isFinite(alertTime) && Math.abs(ms - alertTime) <= ALERT_MATCH_MS;
   const incidents = [];
   const notices = [];
 
@@ -70,7 +78,9 @@ async function fetchPlatformItems(platform) {
     if (!t || lower === name || lower === `${name} - systems affected`) continue;
     if (RESOLVED_RE.test(t)) continue;
     const when = item.pubDate || item.isoDate;
-    if (!when || new Date(when).getTime() < cutoff) continue;
+    if (!when) continue;
+    const ms = new Date(when).getTime();
+    if (ms < cutoff && !isCurrentAlert(ms)) continue;
 
     const text = `${t} ${stripTags(item.contentSnippet || item.content)}`;
     const isNotice = INFORMATIONAL_RE.test(t) || (platform.informational && !INCIDENT_RE.test(text));

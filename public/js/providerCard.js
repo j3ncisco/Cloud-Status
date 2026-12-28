@@ -25,6 +25,7 @@ function renderIncident(provider, inc) {
 
   return el('li', { class: `incident-item ${inc.status}${inc.stale ? ' is-stale' : ''}` },
     el('div', { class: 'incident-title' }, inc.title),
+    inc.detail ? el('div', { class: 'incident-detail' }, inc.detail) : null,
     staleBadge(inc),
     el('div', { class: 'incident-meta' },
       inc.affectedRegions?.length ? inc.affectedRegions.join(', ') : '',

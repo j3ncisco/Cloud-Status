@@ -125,6 +125,25 @@ describe('fetchICE: Informational Message platforms', () => {
     expect(raw.incidents).toHaveLength(0);
   });
 
+  test('finds a days-old post that is still the current alert', async () => {
+    const posted = new Date(Date.now() - 5 * 24 * HOUR).toUTCString();
+    mockSummary([platform('ice-product-and-pricing-engine', 'ICE Product and Pricing Engine', 'Systems Affected')]);
+    mockFeeds({
+      'ice-product-and-pricing-engine': [
+        { title: 'ICE Product and Pricing Engine', pubDate: posted, contentSnippet: 'ICE Product and Pricing Engine - Systems Affected' },
+        { title: 'ICE Product and Pricing Engine - Luxury Mortgage 12/23/26', pubDate: posted, contentSnippet: 'Luxury Mortgage is currently unavailable for some clients.' },
+        { title: 'ICE Product and Pricing Engine - Older post', pubDate: new Date(Date.now() - 9 * 24 * HOUR).toUTCString() },
+      ],
+    });
+
+    const { raw } = await fetchICE();
+    expect(raw.incidents).toHaveLength(1);
+    expect(raw.incidents[0]).toMatchObject({
+      title: 'ICE Product and Pricing Engine - Luxury Mortgage 12/23/26',
+      detail: 'Luxury Mortgage is currently unavailable for some clients.',
+    });
+  });
+
   test('still adds a placeholder for Systems Affected when the feed fails', async () => {
     mockSummary([platform('encompass', 'Encompass', 'Systems Affected')]);
     mockParseURL.mockRejectedValue(new Error('feed down'));
