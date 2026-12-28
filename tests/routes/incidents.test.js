@@ -40,6 +40,14 @@ describe('POST /api/incidents/hide', () => {
     expect(params[5]).toBe(1700000000000); // real start time preserved
   });
 
+  test('reopens a stored row marked resolved, so the hide takes effect (regression: ICE Luxury Mortgage)', async () => {
+    db.query.mockResolvedValue({ rowCount: 1 });
+    const res = await request(app).post('/api/incidents/hide').send({ provider: 'cloudflare', incidentId: 'cf1' });
+    expect(res.status).toBe(200);
+    const [sql] = db.query.mock.calls[0];
+    expect(sql).toMatch(/DO UPDATE SET hidden_at = EXCLUDED\.hidden_at, resolved_at = NULL/);
+  });
+
   test('404 when the incident is not active', async () => {
     const res = await request(app).post('/api/incidents/hide').send({ provider: 'cloudflare', incidentId: 'nope' });
     expect(res.status).toBe(404);

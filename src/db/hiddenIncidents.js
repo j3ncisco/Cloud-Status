@@ -17,13 +17,16 @@ async function loadHiddenMap() {
 /**
  * Mark an incident hidden. `incident` is the live incident from /api/status
  * (used to create the history row if the poller hasn't stored it yet).
+ * The incident is live, so a stored row marked resolved (it dropped out of a
+ * feed and came back before the next poll) is reopened; otherwise the hide
+ * would be ignored.
  */
 async function hideIncident(provider, incident) {
   const now = Date.now();
   await db.query(
     `INSERT INTO incidents(provider, incident_id, title, status, affected_regions, started_at, last_updated_at, url, hidden_at)
      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)
-     ON CONFLICT(provider, incident_id) DO UPDATE SET hidden_at = EXCLUDED.hidden_at`,
+     ON CONFLICT(provider, incident_id) DO UPDATE SET hidden_at = EXCLUDED.hidden_at, resolved_at = NULL`,
     [
       provider,
       incident.id,
