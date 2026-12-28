@@ -59,6 +59,7 @@ test('a resolved incident stops being hidden', async () => {
   const upsert = db.query.mock.calls.find((c) => /INSERT INTO incidents/.test(c[0]));
   expect(upsert).toBeDefined();
   expect(upsert[1][6]).not.toBeNull(); // resolved_at set
-  expect(upsert[0]).toMatch(/hidden_at=CASE WHEN EXCLUDED\.resolved_at IS NULL THEN incidents\.hidden_at END/);
-  expect(sqls.some((s) => /UPDATE incidents SET hidden_at = NULL WHERE resolved_at IS NOT NULL/.test(s))).toBe(true);
+  // The hidden mark is kept on resolution and only cleared if the incident reopens.
+  expect(upsert[0]).toMatch(/hidden_at=CASE WHEN EXCLUDED\.resolved_at IS NULL AND incidents\.resolved_at IS NOT NULL THEN NULL ELSE incidents\.hidden_at END/);
+  expect(sqls.some((s) => /UPDATE incidents SET hidden_at = NULL/.test(s))).toBe(false);
 });

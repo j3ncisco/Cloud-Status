@@ -65,7 +65,8 @@ async function fetchPage(page) {
     } else {
       const names = providerNames();
       list.appendChild(renderIncidentTable(
-        data.incidents.map((inc) => ({ ...inc, providerName: names[inc.provider] }))
+        data.incidents.map((inc) => ({ ...inc, providerName: names[inc.provider] })),
+        { affects: true },
       ));
     }
     renderPager();
@@ -93,14 +94,17 @@ export function load(params = {}) {
 
 export function init() {
   const providerSel = document.getElementById('resolved-provider');
+  const affectsSel = document.getElementById('resolved-affects');
 
   function getFilters() {
     const params = {};
     if (providerSel.value) params.provider = providerSel.value;
+    if (affectsSel?.value) params.affects = affectsSel.value;
     return params;
   }
 
   providerSel?.addEventListener('change', () => load(getFilters()));
+  affectsSel?.addEventListener('change', () => load(getFilters()));
 
   load();
 }

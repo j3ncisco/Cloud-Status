@@ -28,6 +28,8 @@ router.get('/', async (req, res) => {
   if (provider) { params.push(provider); conditions.push(`provider = $${params.length}`); }
   if (status)   { params.push(status);   conditions.push(`status   = $${params.length}`); }
   if (state)    conditions.push(state.where);
+  // ?affects=me: only incidents not marked "doesn't affect me".
+  if (req.query.affects === 'me') conditions.push('hidden_at IS NULL');
   const orderBy = state ? state.order : 'started_at DESC NULLS LAST';
 
   const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
@@ -67,8 +69,8 @@ router.get('/', async (req, res) => {
         resolvedAt: row.resolved_at,
         lastUpdatedAt: row.last_updated_at,
         url: row.url,
-        // Hiding only affects open incidents, so a resolved one is never shown as hidden.
-        hiddenAt: row.hidden_at && !row.resolved_at ? Number(row.hidden_at) : null,
+        // Kept after resolution: Resolved Incidents shows it as "Affects me".
+        hiddenAt: row.hidden_at ? Number(row.hidden_at) : null,
       })),
     });
   } catch (err) {

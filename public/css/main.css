@@ -754,7 +754,8 @@ textarea.email-input { resize: vertical; }
 }
 .maint-tag.notice { background: #e0f2fe; color: #075985; }
 .maint-tag.maint  { background: var(--bg-secondary); color: var(--text-muted); border: 1px solid var(--border); }
-.maint-title a { color: inherit; }
+.maint-title a { color: inherit; text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 3px; }
+.maint-title a:hover { text-decoration-color: currentColor; }
 .maint-group {
   font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
   color: var(--text-muted); margin: 14px 0 6px;
@@ -764,3 +765,10 @@ textarea.email-input { resize: vertical; }
 /* Vendor's own description of an incident (e.g. ICE's alert text). */
 .incident-detail { font-size: 0.8rem; line-height: 1.45; color: var(--text-primary); opacity: .85; margin-top: 3px; }
 .incident-row.is-hidden .incident-detail { color: var(--text-muted); }
+
+/* Resolved Incidents: "Affects me" column */
+.incident-table col.w-affects { width: 110px; }
+.incident-table td.col-affects { text-align: center; }
+.incident-table th:last-child { text-align: center; }
+.affects-yes { color: #15803d; font-weight: 700; font-size: 1rem; }
+.history-filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }

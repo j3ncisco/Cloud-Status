@@ -131,7 +131,7 @@ describe('GET /api/history: resolved and active split', () => {
     expect(sqlOf(1)).not.toMatch(/resolved_at IS/);
   });
 
-  test('a resolved incident is never reported as hidden', async () => {
+  test('the hidden mark is reported for resolved incidents too', async () => {
     db.query
       .mockResolvedValueOnce({ rows: [{ total: '2' }] })
       .mockResolvedValueOnce({ rows: [
@@ -140,8 +140,17 @@ describe('GET /api/history: resolved and active split', () => {
       ] });
 
     const res = await request(app).get('/api/history');
-    expect(res.body.incidents[0].hiddenAt).toBeNull();
+    expect(res.body.incidents[0].hiddenAt).toBe(1740001500000);
     expect(res.body.incidents[1].hiddenAt).toBe(1740001500000);
+  });
+
+  test('?affects=me lists only incidents not marked hidden', async () => {
+    db.query
+      .mockResolvedValueOnce({ rows: [{ total: '0' }] })
+      .mockResolvedValueOnce({ rows: [] });
+    await request(app).get('/api/history?state=resolved&affects=me');
+    expect(sqlOf(1)).toMatch(/hidden_at IS NULL/);
+    expect(sqlOf(1)).toMatch(/resolved_at IS NOT NULL/);
   });
 });
 

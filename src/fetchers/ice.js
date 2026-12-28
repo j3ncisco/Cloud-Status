@@ -11,6 +11,8 @@ const Parser = require('rss-parser');
 const TIMEOUT_MS = 12000;
 const SUMMARY_URL = 'https://www.ice.com/api/notifications/public/status-center/ice/summary';
 const RSS_BASE = 'https://www.ice.com/api/notifications/public/status-center/rss/';
+// ICE's posts have no link of their own; the feed points at ICE's status page.
+const STATUS_PAGE = 'https://www.ice.com/status';
 const USER_AGENT = 'cloud-status-dashboard/1.0';
 
 const SEVERITY = {
@@ -66,6 +68,7 @@ async function fetchPlatformItems(platform) {
   const feed = await rss.parseURL(RSS_BASE + platform.uniqueId);
   const name = platform.name.trim().toLowerCase();
   const cutoff = Date.now() - RECENT_MS;
+  const source = feed.link || STATUS_PAGE;
   const header = (feed.items || []).find((item) => (item.title || '').trim().toLowerCase() === name);
   const alertTime = header ? new Date(header.pubDate || header.isoDate).getTime() : NaN;
   const isCurrentAlert = (ms) => Number.isFinite(alertTime) && Math.abs(ms - alertTime) <= ALERT_MATCH_MS;
@@ -90,7 +93,7 @@ async function fetchPlatformItems(platform) {
         title: t,
         services: [platform.name],
         posted: when,
-        url: item.link || null,
+        url: item.link || source,
       });
     } else {
       incidents.push({
@@ -100,7 +103,7 @@ async function fetchPlatformItems(platform) {
         updated: when,
         detail: trimDetail(item.contentSnippet || item.content),
         severity: platform.severity,
-        url: item.link || null,
+        url: item.link || source,
       });
     }
   }
@@ -149,7 +152,7 @@ async function fetchICE() {
           updated: null,
           detail: null,
           severity: p.severity,
-          url: null,
+          url: STATUS_PAGE,
         });
       }
     });

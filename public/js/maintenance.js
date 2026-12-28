@@ -22,7 +22,7 @@ const tag = (kind, text) => el('span', { class: `maint-tag ${kind}` }, text);
 
 function noticeItem(n) {
   const title = n.url
-    ? el('a', { href: n.url, target: '_blank', rel: 'noopener' }, n.title)
+    ? el('a', { href: n.url, target: '_blank', rel: 'noopener', title: 'Open the vendor\u2019s status page' }, n.title, ' \u2197')
     : n.title;
   return el('li', { class: 'maint-item' },
     el('span', { class: 'maint-provider' }, n.provider),

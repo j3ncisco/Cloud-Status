@@ -30,8 +30,7 @@ const SQL = `
 
   -- Set when the user marks an incident as not affecting them.
   ALTER TABLE incidents ADD COLUMN IF NOT EXISTS hidden_at BIGINT;
-  -- Hiding only applies to open incidents.
-  UPDATE incidents SET hidden_at = NULL WHERE resolved_at IS NOT NULL AND hidden_at IS NOT NULL;
+  -- Kept after an incident resolves, for Resolved Incidents' "Affects me" column.
   CREATE INDEX IF NOT EXISTS idx_incidents_resolved ON incidents(resolved_at DESC) WHERE resolved_at IS NOT NULL;
 
   CREATE TABLE IF NOT EXISTS email_recipients (

@@ -109,6 +109,8 @@ describe('fetchICE: Informational Message platforms', () => {
       'ICE Product and Pricing Engine - Acme - New Programs Added in ICE PPE',
     ]);
     expect(raw.notices[0]).toMatchObject({ url: 'https://x/1', services: ['ICE Product and Pricing Engine'] });
+    // No link of its own: points at ICE's status page.
+    expect(raw.notices[1].url).toBe('https://www.ice.com/status');
   });
 
   test('adds no placeholder incident when an informational feed is empty, old or fails', async () => {

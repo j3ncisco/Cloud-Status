@@ -44,7 +44,7 @@ async function toggleHidden(incident, button) {
 // A cell carries its column name so the stacked mobile layout can label it.
 const cell = (label, cls, ...children) => el('td', { class: cls, 'data-label': label }, ...children);
 
-function renderRow(incident, { actions }) {
+function renderRow(incident, { actions, affects }) {
   const hidden = Boolean(incident.hiddenAt) && !incident.resolvedAt;
   const started = toMs(incident.startedAt);
   const resolved = toMs(incident.resolvedAt);
@@ -74,7 +74,11 @@ function renderRow(incident, { actions }) {
     cell('Duration', 'col-duration', duration != null ? formatDuration(duration) : '—'),
   ];
 
-  if (!actions) {
+  if (affects) {
+    // Resolved Incidents: ✓ when it counted, blank when marked "doesn't affect me".
+    cells.push(cell('Affects me', 'col-affects',
+      incident.hiddenAt ? '' : el('span', { class: 'affects-yes', title: 'Affects me', 'aria-label': 'Affects me' }, '✓')));
+  } else if (!actions) {
     cells.push(cell('', 'col-actions'));
   } else {
     const btn = el('button', { class: 'incident-action', type: 'button' }, hidden ? 'Unhide' : 'Hide');
@@ -94,13 +98,14 @@ function renderRow(incident, { actions }) {
  * incidents: [{ provider, providerName?, incidentId, title, status, url,
  *               affectedRegions, startedAt, resolvedAt, hiddenAt }]
  * actions: show the Email and Hide/Unhide buttons (Current Incidents).
+ * affects: show the "Affects me" column (Resolved Incidents).
  */
-export function renderIncidentTable(incidents, { actions = false } = {}) {
-  const head = ['Provider', 'Incident', 'Started', 'Resolved', 'Duration', ''];
-  const cols = ['provider', 'incident', 'time', 'time', 'duration', 'actions'];
+export function renderIncidentTable(incidents, { actions = false, affects = false } = {}) {
+  const head = ['Provider', 'Incident', 'Started', 'Resolved', 'Duration', affects ? 'Affects me' : ''];
+  const cols = ['provider', 'incident', 'time', 'time', 'duration', affects ? 'affects' : 'actions'];
   return el('table', { class: 'incident-table' },
     el('colgroup', {}, ...cols.map((c) => el('col', { class: `w-${c}` }))),
     el('thead', {}, el('tr', {}, ...head.map((h) => el('th', { scope: 'col' }, h)))),
-    el('tbody', {}, ...incidents.map((inc) => renderRow(inc, { actions }))),
+    el('tbody', {}, ...incidents.map((inc) => renderRow(inc, { actions, affects }))),
   );
 }
