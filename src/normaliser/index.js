@@ -374,7 +374,7 @@ function normaliseM365(fetched) {
 const CREDIT_WORDS = /\b(credit|equifax|experian|trans\s?union)\b/i;
 
 function normaliseXactus(fetched) {
-  const name = 'Xactus (Credit)';
+  const name = 'Credit Bureaus';
   if (!fetched.raw) return buildProvider('xactus', name, 'unknown', [], [], fetched.fetchedAt);
 
   const { components, incidents, maintenances } = fetched.raw;

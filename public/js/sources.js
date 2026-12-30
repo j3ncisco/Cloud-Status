@@ -57,7 +57,7 @@ export const SOURCES = {
     ],
   },
   xactus: {
-    name: 'Xactus (Credit)',
+    name: 'Credit Bureaus',
     page: 'https://status.xactus.com/',
     feeds: ['https://status.xactus.com/api/v2/summary.json'],
     note: 'Credit services only, including its Equifax, Experian and TransUnion connections.',

@@ -26,7 +26,7 @@ const withStatus = (name, status) => COMPONENTS.map((x) => (x.name === name ? { 
 
 describe('Xactus (credit only)', () => {
   test('one card, operational when credit is fine', () => {
-    expect(xactus()).toMatchObject({ name: 'Xactus (Credit)', status: 'operational', activeIncidents: [] });
+    expect(xactus()).toMatchObject({ name: 'Credit Bureaus', status: 'operational', activeIncidents: [] });
   });
 
   test('a credit component problem shows, including a bureau connection', () => {
