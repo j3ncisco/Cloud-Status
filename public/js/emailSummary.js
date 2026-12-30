@@ -5,6 +5,7 @@
 
 import { el } from './ui.js';
 import { fetchHistory } from './api.js';
+import { writeSummary } from './summaryWording.js';
 
 const REPORTED_BY_KEY = 'rev-email-reported-by';
 const DEFAULT_REPORTED_BY = 'System Admin Team';
@@ -49,7 +50,6 @@ function splitTitle(title) {
 // Vendors whose name is always the email's Application and Services affected.
 const VENDOR_IS_APPLICATION = new Set(['blend']);
 
-const withArticle = (phrase) => (/^[aeiou]/i.test(phrase) ? `an ${phrase}` : `a ${phrase}`);
 
 /**
  * The email's subject and sections for one incident.
@@ -67,21 +67,10 @@ export function buildEmail(incident, { startedAt, reportedBy } = {}) {
     : split?.product || (services.length === 1 ? services[0] : vendor);
   const servicesText = !vendorOnly && services.length ? services.join(', ') : application;
 
-  let opening;
-  let subjectStatus;
-  if (split) {
-    const label = split.label.toLowerCase();
-    opening = `We are aware that ${vendor} is reporting ${withArticle(label)} affecting ${split.product}.`;
-    subjectStatus = label;
-  } else {
-    const affecting = services.length && services.length <= 3 ? ` affecting ${services.join(', ')}` : '';
-    opening = `We are aware that ${vendor} is reporting an issue${affecting}: ${incident.title}.`;
-    subjectStatus = STATUS_PHRASE[incident.status]?.replace(/^an? /, '') || 'service issue';
-  }
-
-  const summary = `${opening} The vendor has posted the issue on its status page and is working on it. `
-    + 'We will share updates as more information becomes available. '
-    + 'Thank you for your patience while the teams work to resolve this issue.';
+  const subjectStatus = split
+    ? split.label.toLowerCase()
+    : STATUS_PHRASE[incident.status]?.replace(/^an? /, '') || 'service issue';
+  const summary = writeSummary(incident);
 
   return {
     subject: `System Service Interruption: ${application} – ${subjectStatus}`,
