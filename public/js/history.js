@@ -5,6 +5,7 @@
 import { el, clear, showToast, formatTime } from './ui.js';
 import { fetchHistory } from './api.js';
 import { renderIncidentTable } from './incidentItem.js';
+import { toCsv, csvFileName, downloadCsv } from './csvExport.js';
 
 const PAGE_SIZE = 10;
 
@@ -81,6 +82,29 @@ function goToPage(page) {
   document.getElementById('resolved')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+// Every incident the current filters match, all pages, for the CSV.
+async function fetchAllMatching(params) {
+  const all = [];
+  for (let page = 1; ; page++) {
+    const data = await fetchHistory({ state: 'resolved', page, limit: 100, ...params });
+    all.push(...data.incidents);
+    if (data.incidents.length < 100 || all.length >= data.total) return all;
+  }
+}
+
+async function exportCsv(button) {
+  button.disabled = true;
+  try {
+    const params = { ...currentParams };
+    const incidents = await fetchAllMatching(params);
+    downloadCsv(toCsv(incidents, providerNames()), csvFileName(params));
+  } catch (err) {
+    showToast('Export failed: ' + err.message, 'error');
+  } finally {
+    button.disabled = false;
+  }
+}
+
 /** Reload the current page with the current filters. */
 export function reload() {
   return fetchPage(currentPage);
@@ -105,6 +129,8 @@ export function init() {
 
   providerSel?.addEventListener('change', () => load(getFilters()));
   affectsSel?.addEventListener('change', () => load(getFilters()));
+  const exportBtn = document.getElementById('resolved-export');
+  exportBtn?.addEventListener('click', () => exportCsv(exportBtn));
 
   load();
 }

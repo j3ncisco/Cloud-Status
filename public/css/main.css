@@ -772,3 +772,4 @@ textarea.email-input { resize: vertical; }
 .incident-table th:last-child { text-align: center; }
 .affects-yes { color: #15803d; font-weight: 700; font-size: 1rem; }
 .history-filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.history-filters .export-btn { margin: 0 0 0 auto; align-self: stretch; }
