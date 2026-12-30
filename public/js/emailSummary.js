@@ -46,7 +46,7 @@ function splitTitle(title) {
   return m ? { product: m[1].trim(), label: m[2].trim() } : null;
 }
 
-// Vendors whose name is always the email's Application.
+// Vendors whose name is always the email's Application and Services affected.
 const VENDOR_IS_APPLICATION = new Set(['blend']);
 
 const withArticle = (phrase) => (/^[aeiou]/i.test(phrase) ? `an ${phrase}` : `a ${phrase}`);
@@ -61,10 +61,11 @@ export function buildEmail(incident, { startedAt, reportedBy } = {}) {
   const services = (incident.affectedRegions || []).filter(Boolean);
 
   // Blend lists its platform areas ("Lending Platform", "Blend Close") as the
-  // affected service; the application is still Blend.
-  const application = VENDOR_IS_APPLICATION.has(incident.provider) ? vendor
+  // affected service; the email names Blend as both application and service.
+  const vendorOnly = VENDOR_IS_APPLICATION.has(incident.provider);
+  const application = vendorOnly ? vendor
     : split?.product || (services.length === 1 ? services[0] : vendor);
-  const servicesText = services.length ? services.join(', ') : application;
+  const servicesText = !vendorOnly && services.length ? services.join(', ') : application;
 
   let opening;
   let subjectStatus;
